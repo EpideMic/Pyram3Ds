@@ -1,0 +1,45 @@
+{
+  "schemaVersion": "1.0",
+  "mappingVersion": "PYRAMID_MAPPING_V1",
+  "source": {
+    "path": "source.png",
+    "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "width": 1200,
+    "height": 800
+  },
+  "crop": {
+    "x": 0,
+    "y": 0,
+    "width": 1200,
+    "height": 800
+  },
+  "requestedCrop": {
+    "x": 0,
+    "y": 0,
+    "width": 1200,
+    "height": 800
+  },
+  "rowsFollowCrop": true,
+  "backgroundSrgb": [
+    1,
+    1,
+    1
+  ],
+  "grid": {
+    "columns": 48,
+    "rows": 32,
+    "pitchMm": 3
+  },
+  "shape": "triangle",
+  "presets": {
+    "triangle": "TRI_RGB_V1",
+    "square": "QUAD_RYCB_V1"
+  },
+  "height": {
+    "minMm": 0.8,
+    "maxMm": 4,
+    "invert": true
+  },
+  "plateThicknessMm": 1.2,
+  "tipDisplacement": 0.95
+}

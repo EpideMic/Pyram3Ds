@@ -1,0 +1,38 @@
+# Claude Code: local-only state (launch.json stays tracked)
+.claude/worktrees/
+.claude/settings.local.json
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editors / IDEs
+.vscode/
+.idea/
+*.swp
+*~
+
+# Node (prototype tests, future tooling)
+node_modules/
+npm-debug.log*
+.npm/
+
+# Python (docs/generate_reference.py)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Build output
+dist/
+build/
+coverage/
+
+# Logs and temp files
+*.log
+*.tmp
+
+# Local environment / secrets
+.env
+.env.*

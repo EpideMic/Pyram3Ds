@@ -1,0 +1,225 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pyram3d.local/schemas/project.schema.json",
+  "title": "Pyram3D project settings",
+  "description": "project.json inside a .pyram3d archive. Semantic rules not expressible here (crop inside source, crop aspect, hMax >= hMin, pyramid and plate limits) are in document 04, TA-08. An application reading a file whose minor schemaVersion is newer than its own removes unknown properties before validating (TA-06).",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$",
+      "description": "major.minor; this application writes 1.0"
+    },
+    "mappingVersion": {
+      "const": "PYRAMID_MAPPING_V1"
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "path": {
+          "const": "source.png"
+        },
+        "sha256": {
+          "description": "SHA-256 of the exact source.png bytes in the archive.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16384
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16384
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "width",
+        "height"
+      ],
+      "additionalProperties": false
+    },
+    "crop": {
+      "description": "Effective crop in oriented source pixels, origin top-left, v downward (document 03, GE-02).",
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 16384
+        },
+        "y": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 16384
+        },
+        "width": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 16384
+        },
+        "height": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 16384
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "additionalProperties": false
+    },
+    "requestedCrop": {
+      "description": "Requested crop drawn by the user (UX-12). Optional; if absent, equal to crop.",
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 16384
+        },
+        "y": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 16384
+        },
+        "width": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 16384
+        },
+        "height": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 16384
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "additionalProperties": false
+    },
+    "rowsFollowCrop": {
+      "type": "boolean",
+      "description": "UX-13/UX-14. Optional; if absent, false."
+    },
+    "backgroundSrgb": {
+      "description": "Encoded (not linear) sRGB components used behind transparent pixels (document 03, GE-03).",
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      },
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "grid": {
+      "type": "object",
+      "properties": {
+        "columns": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 500
+        },
+        "pitchMm": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 20
+        }
+      },
+      "required": [
+        "columns",
+        "rows",
+        "pitchMm"
+      ],
+      "additionalProperties": false
+    },
+    "shape": {
+      "enum": [
+        "triangle",
+        "square"
+      ]
+    },
+    "presets": {
+      "type": "object",
+      "properties": {
+        "triangle": {
+          "const": "TRI_RGB_V1"
+        },
+        "square": {
+          "const": "QUAD_RYCB_V1"
+        }
+      },
+      "required": [
+        "triangle",
+        "square"
+      ],
+      "additionalProperties": false
+    },
+    "height": {
+      "type": "object",
+      "properties": {
+        "minMm": {
+          "type": "number",
+          "minimum": 0.2,
+          "maximum": 30
+        },
+        "maxMm": {
+          "type": "number",
+          "minimum": 0.2,
+          "maximum": 30
+        },
+        "invert": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "minMm",
+        "maxMm",
+        "invert"
+      ],
+      "additionalProperties": false
+    },
+    "plateThicknessMm": {
+      "type": "number",
+      "minimum": 0.8,
+      "maximum": 10
+    },
+    "tipDisplacement": {
+      "description": "alpha in document 03, GE-08; shown in the UI as 0-98 %.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 0.98
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "mappingVersion",
+    "source",
+    "crop",
+    "backgroundSrgb",
+    "grid",
+    "shape",
+    "presets",
+    "height",
+    "plateThicknessMm",
+    "tipDisplacement"
+  ],
+  "additionalProperties": false
+}

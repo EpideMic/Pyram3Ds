@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pyram3d.local/schemas/export-settings.schema.json",
+  "title": "Pyram3D export settings sidecar",
+  "description": "Written next to each STL export as <name>.settings.json. See document 04, TA-09.",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "pattern": "^1\\.[0-9]+$"
+    },
+    "format": {
+      "const": "STL_BINARY"
+    },
+    "units": {
+      "const": "mm"
+    },
+    "applicationVersion": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+([-+][0-9A-Za-z.-]+)?$",
+      "maxLength": 40
+    },
+    "exportedAtUtc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "sourceSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "meshSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "boundsMm": {
+      "type": "object",
+      "properties": {
+        "min": {
+          "$ref": "#/$defs/vector3"
+        },
+        "max": {
+          "$ref": "#/$defs/vector3"
+        }
+      },
+      "required": [
+        "min",
+        "max"
+      ],
+      "additionalProperties": false
+    },
+    "pyramidCount": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Limit checked at runtime (TA-13)"
+    },
+    "triangleCount": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "project": {
+      "$ref": "project.schema.json"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "format",
+    "units",
+    "applicationVersion",
+    "exportedAtUtc",
+    "sourceSha256",
+    "meshSha256",
+    "boundsMm",
+    "pyramidCount",
+    "triangleCount",
+    "project"
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "vector3": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3
+    }
+  }
+}

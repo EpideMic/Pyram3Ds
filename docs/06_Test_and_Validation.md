@@ -1,0 +1,154 @@
+# Pyram3D Validation Plan
+Version 1.3 • 1 November 2026 • Quality and engineering • Status: draft for review
+
+Test IDs (T-xx) are referenced by backlog items in document 05. **Auto** tests run in CI on Windows and macOS for every pull request; **Nightly** tests run on the reference machines; **Manual** tests follow the procedure given and record evidence. Values marked proposed are confirmed through decisions D-12 and D-13 before they are used as pass criteria.
+
+## Fixtures and golden files
+
+generate_reference.py, run with `--check`, verifies reference_colours.csv, reference_extended.csv, reference_sampling.csv and golden/ in CI. Expected values for the hand-derived cases in the script come from document 03 directly, not from the implementation. Golden STL files (G1 to G4) and golden/index.csv define face order, header and bounds. Header bytes differ by application version, so the application is compared from byte 80 onward, after setting its version to "0.0.0-reference" in test mode.
+
+## Tests
+
+**T-01 Colour mapping (Auto).** Primaries, secondaries, greys, black and white for both shapes and both triangle parts; all rows of reference_colours.csv and reference_extended.csv within 1e-6 mm; continuity within 1e-6 mm on either side of every hue anchor and at 360°; S=0 and alpha=0 centre the tip.
+
+**T-02 Height (Auto).** Both inversion states, height endpoints and equal heights. XY unchanged and hOff+hOn=hMin+hMax within 1e-10. Nonfinite and out-of-range parameters are rejected.
+
+**T-03 Independent implementation (Auto).** The application's mapping reproduces the fixtures without reusing generate_reference.py code.
+
+**T-04 Field validation (Auto, UI).** Each control in the document 02 table: minimum, maximum, one step beyond each, non-numeric input and locale decimal separator; values are stored snapped to their step; E-FLD-001 to E-FLD-003 shown with catalogue wording.
+
+**T-05 Image decoding (Auto).** Every image asset gives its expected result. For successful decodes, each listed probe pixel matches expected sRGB values from LittleCMS 2 (relative colorimetric with black point compensation, version pinned in the test project) within 1/255 per channel. Expected error and warning codes match exactly.
+
+**T-06 Sampling and staging (Auto).** Every row of reference_sampling.csv within 1e-9 (linear). Equal black and white areas give encoded 0.735357. Triangle halves differ when their source areas differ. An instrumented counter shows that changing only heights, inversion, plate, pitch or alpha does not run the Sample stage (TA-01).
+
+**T-07 Crop and grid coupling (Auto, UI).** UX-12 formula for wide, tall and exact-aspect requested crops; rows derived by UX-13, including a .5 case; manual rows refit without changing the requested crop; reopening a project without requestedCrop changes nothing; import defaults (UX-15).
+
+**T-08 Geometry (Auto).** One cell, 1 × 500, 500 × 1, 316 × 316 squares and 500 × 100 triangle cells, alpha 0 and 0.98, equal heights. Counts match GE-16; bounds match; one connected component; each directed edge has exactly one opposite; positive volume; no face below 1e-8 mm²; GE-21 checks pass; a full triangle-triangle intersection test finds none.
+
+**T-09 Determinism (Auto).** Same build, same platform: two exports of each golden project are byte-identical and match golden/*.stl from byte 80. Cross-platform: CI compares Windows and macOS outputs of the golden corpus and of the 316 × 316 case; identical triangle count and order, coordinates within 0.001 mm.
+
+**T-10 STL format (Auto).** Header length 80, not starting with "solid", truncation of a long version; little-endian triangle count equals the number of facets; every normal has length 1 within 1e-6 and points the same way as the winding.
+
+**T-11 Slicer acceptance (Manual).** Open G3, G4 and a 160 × 160 export of each shape in the two reference slicers (exact versions recorded in D-11). Pass: no repair prompt or warning; reported dimensions within 0.01 mm of sidecar bounds; slicing completes.
+
+**T-12 Persistence (Auto).** Save and reopen: source bytes, digest, settings including requestedCrop and rowsFollowCrop, and mesh bytes are identical; mapping version and preset IDs are preserved. Loading order (TA-08): a 2.0 file gives E-PRJ-002; an unknown mapping gives E-PRJ-004; a 1.1 file with an unknown field opens and shows W-PRJ-001 on save; schema and semantic failures give E-PRJ-001; digest mismatch gives E-PRJ-003.
+
+**T-13 Failure safety (Auto).** Through the core's injectable file-system layer, fail every step of save, recovery write and the TA-09 export sequence, and also simulate a full disk and a read-only folder. Pass: the end state is either all old files or all new files; no temporary or .bak files remain; E-IO-001 is shown.
+
+**T-14 Sidecar (Auto).** Every sidecar validates against export-settings.schema.json; sourceSha256, meshSha256, counts and bounds match the STL and source.
+
+**T-15 Interaction and concurrency (Auto).** Switch shape and inversion during generation; undo during a rebuild; save and export during generation; a recovery write racing a save; a file changed by another program before save. Pass: only the current revision reaches preview or export; file operations do not interleave; external changes prompt before overwrite; camera and light never alter mesh bytes; the progress indicator appears only for rebuilds over 300 ms.
+
+**T-16 Undo and recovery (Auto).** 51 changes drop the oldest; undo and redo restore every setting; a recovery copy appears within 60 s of a change; it is deleted after save or discard; killing the process and restarting offers recovery; a corrupt recovery file is reported and kept aside; discard and overwrite confirmations appear.
+
+**T-17 Warnings (Auto).** Each W-PRN rule triggers exactly at its threshold, not one step below, and never blocks export.
+
+**T-18 Accessibility (Auto and Manual).** Auto: Accessibility Insights for Windows and the macOS Accessibility Inspector audit report no failures. Manual: complete import to export using only the keyboard, including orbiting the preview, then repeat with Narrator and VoiceOver on the platform versions under test. Criteria: WCAG 2.2 success criteria 1.3.1, 1.4.1, 1.4.3, 1.4.11, 2.1.1, 2.1.2, 2.4.3, 2.4.7, 2.5.8, 3.3.1, 3.3.2 and 4.1.2.
+
+**T-19 Performance (Nightly).** On the reference machines: 48 × 32 triangle, 160 × 160 square, 316 × 316 square and 500 × 100 triangle grids. Measure preview rebuild, export, input latency during rebuild, preview frame rate while orbiting, peak memory and cold start as defined in NF-02 and NF-03; median of 5 runs after one warm-up. Results are kept to show trends.
+
+**T-20 Physical sample (Manual).** Swatch stage (B-1): a 20 × 20 mm hue wheel and grey ramp per shape. Release stage (B-5): two 60 × 40 mm prints per shape at the defaults on the reference printer and material. Record nozzle, layer height, slicer profile and orientation. Proposed pass criteria: XY dimensions within ±0.3 mm; plate warp at most 0.5 mm; no detached pyramids; at most 1 % of tips broken or missing; photos under two light directions archived.
+
+**T-21 Installation (Manual).** Install, start, upgrade from the previous build and uninstall on each supported platform with signed installers. Pass: no security warnings other than the platform's standard first-launch prompt; no files left after uninstall except user data.
+
+**T-22 First-time users (Manual).** Five participants who have not seen the application follow document 07 from import to exported STL. Pass: at least four finish within 20 minutes without help; every issue is logged with a severity; no S1 or S2 usability issue remains open.
+
+**T-23 Privacy (Manual).** Run the full workflow including a forced crash while an OS firewall log and a packet capture record traffic. Pass: with update checks off, no connections from the application's processes; with update checks on, only the documented update host is contacted.
+
+**T-24 Orientation and mirroring (Auto).** An asymmetric marker image (a red square top left, an arrow pointing right) with every EXIF orientation 1–8. The red square's footprints lie at the model's top left seen from +Z in the mesh and in the golden-format STL.
+
+**T-25 Parser robustness (Auto and Nightly).** Auto: every adversarial asset is rejected with the expected code and no crash. Nightly: coverage-guided fuzzing of the ZIP, JSON, PNG, JPEG, ICC and EXIF readers, at least 4 CPU-hours per parser per week, seeded with the asset set. Pass: no crash, hang over 10 s or memory above 2 GiB; findings are filed as S1.
+
+**T-26 Logging and crash reports (Auto).** Logs rotate at 5 × 5 MiB; a forced crash writes a report; neither contains full paths or pixel data.
+
+**T-27 UI behaviour and defaults (Auto, UI).** Import shows the TA-12 defaults; the workflow, layout elements and diagnostic-view label of UX-01 to UX-03 are present; the legend switches with the shape and shows both triangle halves (UX-06); invert changes only heights (UX-04); preview controls including keyboard (UX-05); all units are mm and all text is English (PR-09).
+
+**T-28 Schema and runtime agreement (Auto).** For every limit in TA-13, the schema bounds and the runtime constants are equal; example.project.json validates; projects at each limit save and reopen.
+
+**T-29 Error catalogue coverage (Auto).** Every code in the document 04 catalogue is triggered by at least one test with the catalogue wording; E-MESH-001 is triggered through the fault-injection hook; a CI script fails if a catalogue code has no test.
+
+## Test assets
+
+Kept under `tests/assets`, each with an expected-result entry (probe pixels or error code).
+
+**Images.** sRGB PNG 8-bit and 16-bit; 16-bit PNG with alpha; greyscale PNG; palette PNG with and without tRNS; interlaced PNG; PNG with alpha including fully transparent areas; APNG; PNG with a Display P3 iCCP profile; PNG with a corrupt iCCP profile; PNG with gAMA only; JPEG with each EXIF orientation 1–8; JPEG with EXIF orientation and an Adobe RGB profile; progressive JPEG; CMYK, YCCK, 12-bit and arithmetic-coded JPEG; JPEG with a corrupt profile; truncated PNG and JPEG; a text file named .png; a PNG named .jpg; 1 × 1, 16384 × 1, 4000 × 4000 and 4000 × 4001 pixel images; a file exactly 25 MiB and one 1 byte larger; the asymmetric marker image; the diagonal two-colour chart; a hue wheel; a greyscale ramp.
+
+**Projects.** Valid 1.0 project; 1.0 project without requestedCrop; 1.1 project with an unknown field; 2.0 project; unknown mapping ID; schema failure; each semantic failure; digest mismatch; encrypted, ZIP64 and symbolic-link entries; traversal, absolute and drive-letter paths; duplicate and case-variant names; local and central header mismatch; CRC error; a ZIP bomb expanding beyond the TA-13 limits; project.json over 1 MiB, with duplicate keys, NaN and deep nesting; source.png declaring 100000 × 100000 pixels; oversized ancillary chunks.
+
+## Reference environment
+
+Reference slicers: PrusaSlicer and Bambu Studio, exact versions pinned in D-11 at the start of B-5. Reference printer and material are chosen and recorded by the maker tester in B-1 (D-11).
+
+## Defect severity
+
+| Level | Definition | Examples |
+|---|---|---|
+| S1 Critical | Data loss, unsafe file handling, or wrong output that passes validation | Mirrored or wrongly mapped model; corrupt project after save; parser crash on crafted file; network traffic with updates off |
+| S2 Major | A requirement fails with no reasonable workaround | Export blocked for a valid project; wrong error code; accessibility blocker; performance target missed by more than 50 % |
+| S3 Minor | A requirement fails but a workaround exists | Performance target missed by up to 50 %; confusing message |
+| S4 Cosmetic | No effect on function | Alignment, spelling |
+
+## Release exit criteria
+
+No open S1 or S2 defects. Each open S3 has a written waiver from the product owner. Every requirement ID in the traceability table has a passing test or an approved waiver. D-11 to D-13 are confirmed, so no proposed value is used as a pass criterion. Release evidence is complete. The product owner, engineering lead and quality engineer sign off.
+
+## Release evidence
+
+Record automated results, slicer checks, sample findings with photos, platform smoke tests, timings and peak memory, fuzzing hours and findings, open defects with waivers, and known limitations. generate_reference.py checks mapping, sampling and mesh invariants for small reference cases only; it does not validate the application.
+
+## Traceability
+
+| Requirement | Tests | Backlog |
+|---|---|---|
+| PR-01 | T-08, T-20 | B-1 |
+| PR-02 | T-04 | B-3 |
+| PR-03 | T-01, T-03 | B-1 |
+| PR-04 | T-05, T-06 | B-2 |
+| PR-05 | T-07, T-04 | B-3 |
+| PR-06 | T-09 to T-12 | B-4 |
+| PR-07 | T-16 | B-3 |
+| PR-08 | T-17 | B-3 |
+| PR-09 | T-27 | B-3 |
+| NF-01 | T-21 | B-5 |
+| NF-02, NF-03 | T-19 | B-5 |
+| NF-04 | T-18 | B-5 |
+| NF-05 | T-23 | B-5 |
+| NF-06 | T-13 | B-4 |
+| NF-07 | T-09 | B-4 |
+| UX-01 to UX-03 | T-27 | B-3 |
+| UX-04 | T-27, T-02 | B-3 |
+| UX-05 | T-27, T-15 | B-3 |
+| UX-06 | T-27, T-18 | B-3 |
+| UX-07 | T-15 | B-3 |
+| UX-08 | T-16 | B-3 |
+| UX-09 | T-04, T-29 | B-3 |
+| UX-10 | T-17 | B-3 |
+| UX-11 | T-18 | B-3 |
+| UX-12 to UX-15 | T-07 | B-3 |
+| UX-16 | T-04, T-29 | B-3 |
+| GE-01 | T-01, T-03 | B-1 |
+| GE-02 to GE-04 | T-06 | B-2 |
+| GE-05 to GE-08 | T-01 | B-1 |
+| GE-09 | T-02 | B-1 |
+| GE-10 | T-24 | B-2 |
+| GE-11 | T-06, T-24 | B-2 |
+| GE-12 to GE-16 | T-08 | B-1 |
+| GE-17 | T-09 | B-1 |
+| GE-18 | T-10 | B-4 |
+| GE-19 | T-01 | B-1 |
+| GE-20 | T-12 | B-4 |
+| GE-21 | T-08 | B-1 |
+| GE-22 | T-09 | B-1 |
+| TA-01 | T-06 | B-2 |
+| TA-02 | Decision review (D-07 to D-10), T-19 | B-0 |
+| TA-03 | T-15, T-16 | B-3 |
+| TA-04, TA-05 | T-12, T-14 | B-4 |
+| TA-06 | T-12 | B-4 |
+| TA-07 | T-05, T-24, T-25 | B-2 |
+| TA-08 | T-12, T-25 | B-4 |
+| TA-09 | T-13, T-14 | B-4 |
+| TA-10 | T-17 | B-3 |
+| TA-11 | T-26 | B-5 |
+| TA-12 | T-27 | B-3 |
+| TA-13 | T-28, T-05 | B-4 |
+| TA-14 | T-19 | B-5 |
