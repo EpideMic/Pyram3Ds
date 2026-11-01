@@ -1,0 +1,341 @@
+/* Pyram3D prototype UI. Geometry comes only from pyram3d-core.js. */
+(function () {
+  'use strict';
+  const P = window.Pyram3D, $ = id => document.getElementById(id);
+  const VERSION = '0.1.0-prototype', LIMIT = 100000, MAX_PLATE = 1000;
+  const fields = {
+    columns: { min: 1, max: 500, step: 1, unit: '' }, rows: { min: 1, max: 500, step: 1, unit: '' },
+    pitch: { min: 1, max: 20, step: 0.1, unit: 'mm' }, plate: { min: 0.8, max: 10, step: 0.1, unit: 'mm' },
+    hMin: { min: 0.2, max: 30, step: 0.1, unit: 'mm' }, hMax: { min: 0.2, max: 30, step: 0.1, unit: 'mm' },
+    alpha: { min: 0, max: 98, step: 1, unit: '%' },
+    pieceGap: { min: 0.4, max: 10, step: 0.1, unit: 'mm' }, bed: { min: 50, max: 1000, step: 1, unit: 'mm' },
+    az: { min: 0, max: 345, step: 15, unit: '°' }, el: { min: 10, max: 90, step: 5, unit: '°' }, li: { min: 0, max: 100, step: 5, unit: '%' },
+  };
+  const state = { img: null, imgId: 0, name: 'demo', shape: 'triangle', mode: 'plate', sampleKey: '', linear: null, hsl: null, mesh: null, settings: null, valid: false };
+
+  // ---------- three.js preview ----------
+  const view = $('view');
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(window.devicePixelRatio);
+  view.appendChild(renderer.domElement);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 20000);
+  camera.up.set(0, 0, 1);
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 0.35));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.8);
+  scene.add(sun, sun.target);
+  const material = new THREE.MeshStandardMaterial({ color: 0xd9d5cc, roughness: 0.75, metalness: 0, flatShading: true });
+  const meshObj = new THREE.Mesh(new THREE.BufferGeometry(), material);
+  scene.add(meshObj);
+  let modelSize = [100, 100, 5];
+
+  function resize() {
+    const w = view.clientWidth, h = view.clientHeight;
+    renderer.setSize(w, h, false); renderer.domElement.style.width = w + 'px'; renderer.domElement.style.height = h + 'px';
+    camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix();
+  }
+  new ResizeObserver(resize).observe(view);
+  function themeBackground() { scene.background = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--view').trim()); }
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', themeBackground);
+  themeBackground();
+
+  function resetCamera(top) {
+    const fit = Math.max(modelSize[1], modelSize[0] / camera.aspect) / (2 * Math.tan(camera.fov * Math.PI / 360));
+    const D = fit * 1.15;
+    controls.target.set(0, 0, 0);
+    if (top) camera.position.set(0, -0.001, D); else camera.position.set(0, -D * 0.75, D * 0.75);
+    controls.update();
+  }
+  function updateLight() {
+    const az = num('az') * Math.PI / 180, el = num('el') * Math.PI / 180, R = Math.max(...modelSize) * 2;
+    sun.position.set(Math.sin(az) * Math.cos(el) * R, Math.cos(az) * Math.cos(el) * R, Math.sin(el) * R);
+    sun.intensity = 1.1 * num('li') / 100;
+  }
+  (function loop() { controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); })();
+
+  view.addEventListener('keydown', e => {
+    const off = camera.position.clone().sub(controls.target), sph = new THREE.Spherical().setFromVector3(new THREE.Vector3(off.x, off.z, -off.y));
+    const step = Math.PI / 12;
+    if (e.key === 'ArrowLeft') sph.theta -= step; else if (e.key === 'ArrowRight') sph.theta += step;
+    else if (e.key === 'ArrowUp') sph.phi = Math.max(0.01, sph.phi - step); else if (e.key === 'ArrowDown') sph.phi = Math.min(Math.PI / 2, sph.phi + step);
+    else if (e.key === '+' || e.key === '=') sph.radius *= 0.85; else if (e.key === '-') sph.radius /= 0.85;
+    else if (e.key.toLowerCase() === 't') return resetCamera(true); else if (e.key === 'Home') return resetCamera(false);
+    else return;
+    e.preventDefault();
+    const v = new THREE.Vector3().setFromSpherical(sph);
+    camera.position.set(v.x, -v.z, v.y).add(controls.target);
+  });
+  $('topView').onclick = () => resetCamera(true);
+  $('resetView').onclick = () => resetCamera(false);
+
+  // ---------- inputs ----------
+  const num = id => parseFloat(String($(id).value).replace(',', '.'));
+  function checkField(id) {
+    const f = fields[id], v = num(id);
+    if (!Number.isFinite(v)) return 'Enter a number.';
+    if (v < f.min || v > f.max) return `Enter a value from ${f.min} to ${f.max}${f.unit ? ' ' + f.unit : ''}.`;
+    return null;
+  }
+  function snap(id) {
+    const f = fields[id], v = num(id);
+    if (Number.isFinite(v)) { const d = String(f.step).split('.')[1]?.length || 0; $(id).value = (Math.round(v / f.step) * f.step).toFixed(d); }
+  }
+  for (const id of Object.keys(fields)) {
+    $(id).addEventListener('change', () => { snap(id); schedule(); });
+    $(id).addEventListener('input', () => { if (id === 'rows') $('rowsFollow').checked = false; schedule(); });
+  }
+  for (const id of ['rowsFollow', 'invert', 'bg']) $(id).addEventListener('input', schedule);
+  for (const id of ['az', 'el', 'li']) $(id).addEventListener('input', () => { if (!['az', 'el', 'li'].some(checkField)) updateLight(); });
+  function setShape(shape) {
+    state.shape = shape;
+    $('shapeTri').setAttribute('aria-pressed', shape === 'triangle'); $('shapeSq').setAttribute('aria-pressed', shape === 'square');
+    drawLegend(); schedule();
+  }
+  $('shapeTri').onclick = () => setShape('triangle');
+  $('shapeSq').onclick = () => setShape('square');
+  function setMode(mode) {
+    state.mode = mode;
+    $('modePlate').setAttribute('aria-pressed', mode === 'plate'); $('modePieces').setAttribute('aria-pressed', mode === 'pieces');
+    $('piecesOpts').hidden = mode !== 'pieces';
+    schedule();
+  }
+  $('modePlate').onclick = () => setMode('plate');
+  $('modePieces').onclick = () => setMode('pieces');
+
+  // ---------- image ----------
+  function demoImage() {
+    const w = 480, h = 320, c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d');
+    for (let x = 0; x < w; x++) {
+      const grad = g.createLinearGradient(0, 0, 0, h - 40);
+      const hue = x / w * 360;
+      grad.addColorStop(0, `hsl(${hue},100%,88%)`); grad.addColorStop(0.5, `hsl(${hue},100%,50%)`); grad.addColorStop(1, `hsl(${hue},100%,12%)`);
+      g.fillStyle = grad; g.fillRect(x, 0, 1, h - 40);
+    }
+    const grey = g.createLinearGradient(0, 0, w, 0); grey.addColorStop(0, '#000'); grey.addColorStop(1, '#fff');
+    g.fillStyle = grey; g.fillRect(0, h - 40, w, 40);
+    g.fillStyle = '#000'; g.fillRect(0, 0, 50, 50);
+    return g.getImageData(0, 0, w, h);
+  }
+  function setImage(imageData, name) {
+    state.img = imageData; state.imgId++; state.name = name;
+    $('imgInfo').textContent = `${name} · ${imageData.width} × ${imageData.height} px`;
+    $('columns').value = 48; $('rowsFollow').checked = true;
+    schedule(); setTimeout(() => resetCamera(false), 0);
+  }
+  $('file').addEventListener('change', async e => {
+    const f = e.target.files[0]; $('imgErr').textContent = '';
+    if (!f) return;
+    if (f.size > 25 * 1024 * 1024) { $('imgErr').textContent = 'Images must be 25 MiB or smaller.'; return; }
+    try {
+      const head = new Uint8Array(await f.slice(0, 4).arrayBuffer());
+      const png = head[0] === 0x89 && head[1] === 0x50, jpg = head[0] === 0xff && head[1] === 0xd8;
+      if (!png && !jpg) { $('imgErr').textContent = 'This file is not a PNG or JPEG image.'; return; }
+      const bmp = await createImageBitmap(f, { imageOrientation: 'from-image', colorSpaceConversion: 'default' });
+      if (bmp.width * bmp.height > 16000000 || bmp.width > 16384 || bmp.height > 16384) {
+        $('imgErr').textContent = 'Images can have at most 16 000 000 pixels and 16 384 pixels per side.'; return;
+      }
+      const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+      const g = c.getContext('2d', { colorSpace: 'srgb' }); g.drawImage(bmp, 0, 0);
+      setImage(g.getImageData(0, 0, c.width, c.height), f.name.replace(/\.[^.]+$/, ''));
+    } catch (err) { $('imgErr').textContent = 'The image could not be read. It may be damaged.'; }
+  });
+
+  // ---------- generation ----------
+  let timer = 0;
+  function schedule() { clearTimeout(timer); timer = setTimeout(build, 120); }
+
+  function readSettings() {
+    const fieldErrs = [], gridErrs = [];
+    for (const id of ['pitch', 'plate', 'hMin', 'hMax', 'alpha']) { const m = checkField(id); if (m) fieldErrs.push(`${$(id).labels[0].textContent}: ${m}`); }
+    if (!fieldErrs.length && num('hMax') < num('hMin')) fieldErrs.push('Maximum height must be at least the minimum height.');
+    let m = checkField('columns'); if (m) gridErrs.push('Columns: ' + m);
+    const columns = Math.round(num('columns')), req = { x: 0, y: 0, width: state.img.width, height: state.img.height };
+    let rows;
+    if ($('rowsFollow').checked && !m) { rows = P.deriveRows(columns, req.width, req.height); $('rows').value = rows; }
+    else { m = checkField('rows'); if (m) gridErrs.push('Rows: ' + m); rows = Math.round(num('rows')); }
+    const per = state.shape === 'square' ? 1 : 2, count = columns * rows * per, pitch = num('pitch');
+    if (!gridErrs.length && count > LIMIT) gridErrs.push(`This grid makes ${count.toLocaleString('en')} pyramids. The limit is 100 000. Reduce columns or rows.`);
+    if (!gridErrs.length && !fieldErrs.length && state.mode === 'plate' && Math.max(columns, rows) * pitch > MAX_PLATE) gridErrs.push('The plate can be at most 1000 mm on each side. Reduce the grid or the cell pitch.');
+    const crop = gridErrs.length ? null : P.effectiveCrop(req, columns, rows);
+    if (crop && (crop.width < 1 || crop.height < 1)) gridErrs.push('The crop area is too small. Draw a larger crop.');
+    const exportErrs = [];
+    for (const id of state.mode === 'pieces' ? ['pieceGap', 'bed'] : ['bed']) { const m = checkField(id); if (m) exportErrs.push(`${$(id).labels[0].textContent}: ${m}`); }
+    const gap = num('pieceGap'), bed = num('bed');
+    const hex = $('bg').value, bg = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+    return {
+      fieldErrs, gridErrs, exportErrs, columns, rows, count, crop, req, mode: state.mode, gap, bed,
+      s: { shape: state.shape, pitch, plate: num('plate'), hMin: num('hMin'), hMax: num('hMax'), alpha: num('alpha') / 100, invert: $('invert').checked, bg },
+    };
+  }
+
+  function build() {
+    if (!state.img) return;
+    const r = readSettings();
+    $('fieldErr').textContent = r.fieldErrs.join(' ');
+    $('gridErr').textContent = r.gridErrs.join(' ');
+    if (!r.exportErrs.length && !r.fieldErrs.length && r.mode === 'pieces') {
+      r.batches = P.pieceBatches(r.s, r.columns, r.rows, r.gap, r.bed);
+      if (!r.batches) r.exportErrs.push('A single cell with its gap is larger than the printer bed.');
+    }
+    $('exportErr').textContent = r.exportErrs.join(' ');
+    if (r.fieldErrs.length || r.gridErrs.length || r.exportErrs.length) { state.valid = false; $('export').disabled = true; return; }
+    $('busy').textContent = 'Building…';
+    setTimeout(() => {
+      const t0 = performance.now();
+      const key = [state.imgId, r.crop.x, r.crop.y, r.crop.width, r.crop.height, r.columns, r.rows, r.s.shape, r.s.bg].join('|');
+      if (key !== state.sampleKey) { state.linear = P.sample(state.img, r.crop, r.columns, r.rows, r.s.shape, r.s.bg); state.sampleKey = key; }
+      const lin = state.linear, n = lin.length / 3, enc = new Float64Array(lin.length), hslv = new Array(n);
+      for (let i = 0; i < n; i++) {
+        for (let k = 0; k < 3; k++) enc[3 * i + k] = P.encode(lin[3 * i + k]);
+        hslv[i] = P.hsl(enc[3 * i], enc[3 * i + 1], enc[3 * i + 2]);
+      }
+      const mesh = r.mode === 'pieces' ? P.buildPieces(r.s, r.columns, r.rows, i => hslv[i], 0) : P.buildMesh(r.s, r.columns, r.rows, i => hslv[i]);
+      const ms = performance.now() - t0;
+      state.mesh = mesh; state.hsl = hslv; state.settings = r; state.valid = true; $('export').disabled = false;
+      showMesh(mesh, r); drawSource(r); drawDiag(r, enc); stats(r, mesh, ms); warnings(r);
+      $('busy').textContent = '';
+    }, 0);
+  }
+
+  function showMesh(mesh, r) {
+    const W = r.columns * r.s.pitch, H = r.rows * r.s.pitch, first = !meshObj.geometry.attributes.position;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(mesh.positions, 3));
+    g.computeVertexNormals();
+    meshObj.geometry.dispose(); meshObj.geometry = g;
+    meshObj.position.set(-W / 2, -H / 2, 0);
+    const changed = Math.abs(modelSize[0] - W) > 1e-6 || Math.abs(modelSize[1] - H) > 1e-6;
+    modelSize = [W, H, thickness(r)];
+    updateLight();
+    if (first || changed) resetCamera(false);
+  }
+
+  function stats(r, mesh, ms) {
+    const W = r.columns * r.s.pitch, H = r.rows * r.s.pitch;
+    $('sCount').textContent = r.count.toLocaleString('en');
+    $('sSizeLabel').textContent = r.mode === 'pieces' ? 'Picture' : 'Plate';
+    $('sSize').textContent = `${fmt(W)} × ${fmt(H)} mm`;
+    $('sThick').textContent = `${fmt(thickness(r))} mm`;
+    $('sBatchLabel').hidden = $('sBatch').hidden = r.mode !== 'pieces';
+    if (r.mode === 'pieces') $('sBatch').textContent = r.batches.length.toLocaleString('en');
+    $('sTris').textContent = mesh.triangles.toLocaleString('en');
+    $('sTime').textContent = `${Math.round(ms)} ms`;
+  }
+  const thickness = r => (r.mode === 'pieces' ? 0 : r.s.plate) + r.s.hMax;
+  const fmt = v => (Math.round(v * 10) / 10).toString();
+
+  function warnings(r) {
+    const W = r.columns * r.s.pitch, H = r.rows * r.s.pitch, out = [];
+    if (r.mode === 'plate' && (W > r.bed || H > r.bed)) out.push(`The plate (${fmt(W)} × ${fmt(H)} mm) is larger than your printer bed (${r.bed} × ${r.bed} mm). Single pyramids export removes this limit.`);
+    if (r.mode === 'pieces' && r.s.hMin < 1) out.push('Pieces lower than 1 mm are hard to pick up and glue. Consider a larger minimum height.');
+    if (r.s.hMax > 1.5 * r.s.pitch) out.push('Tips taller than 1.5 × cell pitch may break. Consider lower heights or a larger pitch.');
+    if (r.s.pitch < 2 && r.s.alpha > 0.9) out.push('Small cells with strong tip displacement may print poorly.');
+    $('warnings').innerHTML = out.map(t => `<p class="warn">⚠ ${t}</p>`).join('');
+  }
+
+  // ---------- 2D views ----------
+  function drawSource(r) {
+    const c = $('src'), img = state.img, scale = Math.min(1, 560 / img.width);
+    c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+    const tmp = document.createElement('canvas'); tmp.width = img.width; tmp.height = img.height; tmp.getContext('2d').putImageData(img, 0, 0);
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.drawImage(tmp, 0, 0, c.width, c.height);
+    const k = r.crop, x = k.x * scale, y = k.y * scale, w = k.width * scale, h = k.height * scale;
+    g.fillStyle = 'rgba(0,0,0,0.55)';
+    g.fillRect(0, 0, c.width, y); g.fillRect(0, y + h, c.width, c.height - y - h); g.fillRect(0, y, x, h); g.fillRect(x + w, y, c.width - x - w, h);
+    g.strokeStyle = '#2f6fdb'; g.lineWidth = 2; g.strokeRect(x + 1, y + 1, w - 2, h - 2);
+  }
+  function drawDiag(r, enc) {
+    const c = $('diag'), cell = Math.max(2, Math.floor(560 / Math.max(r.columns, r.rows * r.columns / r.rows)));
+    c.width = r.columns * cell; c.height = r.rows * cell;
+    const g = c.getContext('2d'), per = r.s.shape === 'square' ? 1 : 2;
+    const col = i => `rgb(${[0, 1, 2].map(k => Math.round(enc[3 * i + k] * 255)).join(',')})`;
+    for (let row = 0; row < r.rows; row++) for (let cc = 0; cc < r.columns; cc++) {
+      const x = cc * cell, y = (r.rows - 1 - row) * cell, i = (row * r.columns + cc) * per;
+      if (per === 1) { g.fillStyle = col(i); g.fillRect(x, y, cell, cell); continue; }
+      g.fillStyle = col(i); g.beginPath(); g.moveTo(x, y + cell); g.lineTo(x + cell, y + cell); g.lineTo(x, y); g.closePath(); g.fill();
+      g.fillStyle = col(i + 1); g.beginPath(); g.moveTo(x + cell, y); g.lineTo(x, y); g.lineTo(x + cell, y + cell); g.closePath(); g.fill();
+    }
+  }
+  function drawLegend() {
+    const sw = (x, y, fill, label, anchor, dy) =>
+      `<circle cx="${x}" cy="${y}" r="7" fill="${fill}" stroke="currentColor" stroke-width="1"/><text x="${x}" y="${y + dy}" text-anchor="${anchor}">${label}</text>`;
+    const neutral = (x, y) => `<circle cx="${x}" cy="${y}" r="5" fill="#888"/><text x="${x}" y="${y + 18}" text-anchor="middle">Neutral</text>`;
+    let svg;
+    if (state.shape === 'square') {
+      svg = `<svg viewBox="0 0 260 170" role="img" aria-label="Square legend: red top left, yellow top right, cyan bottom right, blue bottom left, neutral centre">
+        <rect x="70" y="25" width="120" height="120" fill="none" stroke="currentColor"/>
+        ${sw(70, 25, '#f00', 'Red', 'end', -10)}${sw(190, 25, '#ff0', 'Yellow', 'start', -10)}
+        ${sw(190, 145, '#0ff', 'Cyan', 'start', 20)}${sw(70, 145, '#00f', 'Blue', 'end', 20)}${neutral(130, 85)}</svg>`;
+    } else {
+      svg = `<svg viewBox="0 0 280 175" role="img" aria-label="Triangle legend. Lower-left half: red bottom left, green bottom right, blue top left. Upper-right half: red top right, green top left, blue bottom right. Neutral at centres.">
+        <polygon points="20,135 120,135 20,35" fill="none" stroke="currentColor"/>
+        ${sw(20, 135, '#f00', 'Red', 'start', 20)}${sw(120, 135, '#0f0', 'Green', 'middle', 20)}${sw(20, 35, '#00f', 'Blue', 'start', -11)}${neutral(53, 102)}
+        <text x="20" y="170" text-anchor="start">Lower-left half</text>
+        <polygon points="260,35 160,35 260,135" fill="none" stroke="currentColor"/>
+        ${sw(260, 35, '#f00', 'Red', 'end', -11)}${sw(160, 35, '#0f0', 'Green', 'middle', -11)}${sw(260, 135, '#00f', 'Blue', 'end', 20)}${neutral(227, 68)}
+        <text x="260" y="170" text-anchor="end">Upper-right half</text></svg>`;
+    }
+    $('legend').innerHTML = svg;
+    $('legend').style.color = 'var(--muted)';
+  }
+
+  // ---------- export (TA-09 shape, prototype) ----------
+  const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+  function download(blob, name) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  async function sidecar(buf, mesh, pyramids, pngHash) {
+    const r = state.settings, b = P.bounds(mesh);
+    return {
+      schemaVersion: '1.0', format: 'STL_BINARY', units: 'mm', applicationVersion: VERSION, exportedAtUtc: new Date().toISOString(),
+      sourceSha256: pngHash, meshSha256: hex(await crypto.subtle.digest('SHA-256', buf)),
+      boundsMm: { min: b.min, max: b.max }, pyramidCount: pyramids, triangleCount: mesh.triangles,
+      project: {
+        schemaVersion: '1.0', mappingVersion: 'PYRAMID_MAPPING_V1',
+        source: { path: 'source.png', sha256: pngHash, width: state.img.width, height: state.img.height },
+        crop: r.crop, requestedCrop: r.req, rowsFollowCrop: $('rowsFollow').checked, backgroundSrgb: r.s.bg,
+        grid: { columns: r.columns, rows: r.rows, pitchMm: r.s.pitch }, shape: r.s.shape,
+        presets: { triangle: 'TRI_RGB_V1', square: 'QUAD_RYCB_V1' },
+        height: { minMm: r.s.hMin, maxMm: r.s.hMax, invert: r.s.invert }, plateThicknessMm: r.s.plate, tipDisplacement: r.s.alpha,
+      },
+    };
+  }
+  $('export').onclick = async () => {
+    if (!state.valid) return;
+    const r = state.settings, per = r.s.shape === 'square' ? 1 : 2;
+    // one STL per batch; the plate is a single batch whose mesh is already built
+    const batches = r.mode === 'pieces' ? r.batches : [null];
+    const across = batches.filter(b => b && b.r0 === batches[0].r0).length;
+    const tmp = document.createElement('canvas'); tmp.width = state.img.width; tmp.height = state.img.height; tmp.getContext('2d').putImageData(state.img, 0, 0);
+    const png = await new Promise(res => tmp.toBlob(res, 'image/png'));
+    const pngHash = hex(await crypto.subtle.digest('SHA-256', await png.arrayBuffer()));
+    const files = [];
+    for (let i = 0; i < batches.length; i++) {
+      $('exportMsg').textContent = batches.length > 1 ? `Validating batch ${i + 1} of ${batches.length}…` : 'Validating…';
+      await new Promise(res => setTimeout(res, 0));
+      const b = batches[i], mesh = b ? P.buildPieces(r.s, r.columns, r.rows, k => state.hsl[k], r.gap, b) : state.mesh;
+      const bad = P.validate(mesh);
+      if (bad) { $('exportMsg').textContent = `The model failed the ${bad} check, so export is disabled. Please report this problem.`; return; }
+      const buf = P.stl(mesh, VERSION), pyramids = b ? (b.c1 - b.c0) * (b.r1 - b.r0) * per : r.count;
+      const name = !b ? state.name : batches.length === 1 ? state.name + '_pieces'
+        : `${state.name}_pieces_r${Math.floor(i / across) + 1}c${i % across + 1}`;
+      files.push([name, buf, await sidecar(buf, mesh, pyramids, pngHash)]);
+    }
+    // all batches passed validation before anything is written (TA-09 pairs)
+    for (const [name, buf, meta] of files) {
+      download(new Blob([buf], { type: 'model/stl' }), name + '.stl');
+      download(new Blob([JSON.stringify(meta, null, 2)], { type: 'application/json' }), name + '.settings.json');
+      if (files.length > 1) await new Promise(res => setTimeout(res, 200));
+    }
+    const mb = (files.reduce((a, f) => a + f[1].byteLength, 0) / 1048576).toFixed(1);
+    $('exportMsg').textContent = files.length === 1 ? `Exported ${files[0][0]}.stl (${mb} MB) and ${files[0][0]}.settings.json`
+      : `Exported ${files.length} batches (${mb} MB): r = batch row from the top, c = batch column from the left.`;
+  };
+
+  drawLegend();
+  setImage(demoImage(), 'demo');
+})();

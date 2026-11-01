@@ -1,0 +1,42 @@
+# Pyram3D documentation pack
+
+Version 1.3 — lean edition — 1 November 2026. All documents are in English. Markdown is the source of truth; Word versions can be exported from it when needed.
+
+1. Product requirements (PR-xx, NF-xx)
+2. Interaction specification (UX-xx, control table)
+3. Colour and geometry specification (GE-xx) — normative formulas, coordinates and face table
+4. Technical architecture (TA-xx) — pipeline, contracts, loading order, limits and error catalogue
+5. Delivery backlog (B-x) — build order, acceptance, ownership and risks
+6. Validation plan (T-xx) — tests, assets, defect severity, exit criteria and traceability
+7. User guide
+8. Glossary and decision log (D-xx)
+9. Engineering handbook — repository, CI, standards and release
+
+Triangle mapping is RGB; square mapping is red yellow cyan blue. Brightness inversion is independent of shape. All pyramids use the same material colour.
+
+Developer extras in docs/: project.schema.json, export-settings.schema.json, example.project.json, generate_reference.py and its fixtures: reference_colours.csv (33 core cases), reference_extended.csv (edge hues and parameter variants), reference_sampling.csv (exact area sampling) and golden/ (four reference STL meshes with index.csv). Run `python generate_reference.py` to regenerate the fixtures or `python generate_reference.py --check` to verify them. The script is a reference for document 03, checked against hand-derived values; it is not the application. The example is settings only, not an openable project: its illustrative digest must be replaced and source.png supplied.
+
+Defaults, platforms, performance targets, print tolerances and runtime limits are proposals; see the decision log in document 08. The application, benchmarks and physical print validation have not been completed. This pack covers the pyramid concept, not the separate shadow sculpture project.
+
+## Change log
+
+**1.3 (1 November 2026).** Review by architecture, development and QA.
+- Determinism is now byte-identical within one build and platform and within 0.001 mm across platforms. Achieved with a decode table, no floating-point contraction and a fixed summation order.
+- The face order and vertex order are now fully specified, with golden STL files.
+- STL normals, byte order and header truncation are defined.
+- The vertical grid scale uses rows, and saturation is clamped.
+- Versioning follows a defined loading order. The schema accepts 1.x, and new codes W-PRJ-001, E-IO-002 and E-GRID-003 were added.
+- Requested crop and "Rows follow crop" are now saved, with exact crop formulas.
+- Over-limit shape switches have defined behaviour, and plate size is limited to 1000 mm.
+- The canonical source is encoded once without metadata. The source.png limit is 160 MiB, and limits are checked when saving.
+- The pipeline is staged with cache keys, and only one job runs at a time.
+- Exports write the STL and settings file as a pair, with rollback.
+- Archive and image parser hardening, and a structural self-intersection proof as the export gate.
+- Measurable performance definitions, and opt-in update checks.
+- The test plan now has 29 tests with full traceability, procedures and criteria for manual tests, an expanded asset list, fuzzing, defect severities and release exit criteria.
+- Every requirement belongs to exactly one backlog item.
+- New sampling fixtures and golden meshes, plus a check mode.
+
+**1.2 (1 November 2026).** Gap analysis: IDs, non-functional requirements, UX rules, error catalogue, glossary, decision log and engineering handbook.
+
+**1.1 (1 November 2026).** Lean edition.

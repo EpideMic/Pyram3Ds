@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pyram3D Prototype</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6a66; --line: #e2e0da;
+    --accent: #2f6fdb; --error: #b42318; --warn: #9a6700; --view: #e9e7e2; --focus: #2f6fdb;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #161615; --panel: #1f1f1d; --ink: #ecebe7; --muted: #a3a29c; --line: #34332f;
+      --accent: #7aa7ff; --error: #ff8a80; --warn: #e3b341; --view: #262624; --focus: #7aa7ff;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #161615; --panel: #1f1f1d; --ink: #ecebe7; --muted: #a3a29c; --line: #34332f;
+    --accent: #7aa7ff; --error: #ff8a80; --warn: #e3b341; --view: #262624; --focus: #7aa7ff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display: flex; align-items: baseline; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 17px; margin: 0; }
+  header span { color: var(--muted); font-size: 13px; }
+  main { display: grid; grid-template-columns: 290px 1fr 300px; gap: 12px; padding: 12px 16px; height: calc(100vh - 50px); }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; overflow: auto; }
+  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 14px 0 6px; }
+  h2:first-child { margin-top: 0; }
+  .row { display: grid; grid-template-columns: 1fr 96px 26px; align-items: center; gap: 6px; margin: 5px 0; }
+  .row label { font-size: 13px; }
+  .row .unit { color: var(--muted); font-size: 12px; }
+  input[type=number], select { width: 100%; padding: 4px 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); color: var(--ink); font: inherit; }
+  input[type=color] { width: 100%; height: 28px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); padding: 1px; }
+  .check { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 13px; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .seg button { border: 0; padding: 6px; background: var(--bg); color: var(--ink); font: inherit; cursor: pointer; }
+  .seg button[aria-pressed=true] { background: var(--accent); color: #fff; }
+  button.primary, button.plain { width: 100%; padding: 8px; border-radius: 6px; font: inherit; cursor: pointer; margin-top: 6px; }
+  button.primary { background: var(--accent); color: #fff; border: 0; }
+  button.primary:disabled { opacity: .45; cursor: not-allowed; }
+  button.plain { background: var(--bg); color: var(--ink); border: 1px solid var(--line); }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .err { color: var(--error); font-size: 12px; margin: 2px 0 6px; }
+  .warn { color: var(--warn); font-size: 12px; margin: 4px 0; }
+  #viewWrap { position: relative; background: var(--view); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; min-height: 320px; }
+  #view { position: absolute; inset: 0; }
+  #view:focus-visible { outline-offset: -3px; }
+  .viewbar { position: absolute; top: 8px; left: 8px; display: flex; gap: 6px; }
+  .viewbar button { padding: 4px 10px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--ink); font: inherit; font-size: 12px; cursor: pointer; }
+  #busy { position: absolute; top: 10px; right: 12px; font-size: 12px; color: var(--muted); }
+  .stats { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 13px; }
+  .stats dt { color: var(--muted); }
+  .stats dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  canvas.flat { width: 100%; height: auto; display: block; border-radius: 4px; background: var(--view); image-rendering: pixelated; }
+  .cap { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
+  #legend svg { width: 100%; height: auto; }
+  #legend text { fill: var(--ink); font-size: 11px; }
+  .note { font-size: 12px; color: var(--muted); }
+  @media (max-width: 1000px) {
+    main { grid-template-columns: 1fr; height: auto; }
+    #viewWrap { height: 60vh; }
+  }
+</style>
+</head>
+<body>
+<header><h1>Pyram3D</h1><span>Prototype · local only · mapping PYRAMID_MAPPING_V1</span></header>
+<main>
+  <section class="panel" aria-label="Settings">
+    <h2>Image</h2>
+    <input id="file" type="file" accept="image/png,image/jpeg" aria-label="Choose PNG or JPEG image">
+    <p class="cap" id="imgInfo">Demo image loaded</p>
+    <div id="imgErr" class="err" role="alert"></div>
+
+    <h2>Shape</h2>
+    <div class="seg" role="group" aria-label="Shape">
+      <button id="shapeTri" aria-pressed="true">Triangle</button>
+      <button id="shapeSq" aria-pressed="false">Square</button>
+    </div>
+
+    <h2>Grid and size</h2>
+    <div class="row"><label for="columns">Columns</label><input id="columns" type="number" min="1" max="500" step="1" value="48"><span class="unit"></span></div>
+    <div class="row"><label for="rows">Rows</label><input id="rows" type="number" min="1" max="500" step="1" value="32"><span class="unit"></span></div>
+    <label class="check"><input id="rowsFollow" type="checkbox" checked> Rows follow crop</label>
+    <div class="row"><label for="pitch">Cell pitch</label><input id="pitch" type="number" min="1" max="20" step="0.1" value="3"><span class="unit">mm</span></div>
+    <div class="row"><label for="plate">Plate thickness</label><input id="plate" type="number" min="0.8" max="10" step="0.1" value="1.2"><span class="unit">mm</span></div>
+    <div id="gridErr" class="err" role="alert"></div>
+
+    <h2>Tips</h2>
+    <div class="row"><label for="hMin">Minimum height</label><input id="hMin" type="number" min="0.2" max="30" step="0.1" value="0.8"><span class="unit">mm</span></div>
+    <div class="row"><label for="hMax">Maximum height</label><input id="hMax" type="number" min="0.2" max="30" step="0.1" value="4"><span class="unit">mm</span></div>
+    <div class="row"><label for="alpha">Tip displacement</label><input id="alpha" type="number" min="0" max="98" step="1" value="95"><span class="unit">%</span></div>
+    <label class="check"><input id="invert" type="checkbox" checked> Invert brightness (dark is tall)</label>
+    <div class="row"><label for="bg">Background</label><input id="bg" type="color" value="#ffffff" aria-label="Background colour for transparent pixels"><span class="unit"></span></div>
+    <div id="fieldErr" class="err" role="alert"></div>
+
+    <h2>Light (preview only)</h2>
+    <div class="row"><label for="az">Azimuth</label><input id="az" type="number" min="0" max="345" step="15" value="315"><span class="unit">°</span></div>
+    <div class="row"><label for="el">Elevation</label><input id="el" type="number" min="10" max="90" step="5" value="45"><span class="unit">°</span></div>
+    <div class="row"><label for="li">Intensity</label><input id="li" type="number" min="0" max="100" step="5" value="80"><span class="unit">%</span></div>
+
+    <h2>Export</h2>
+    <div class="seg" role="group" aria-label="Export as">
+      <button id="modePlate" aria-pressed="true">Plate</button>
+      <button id="modePieces" aria-pressed="false">Single pyramids</button>
+    </div>
+    <div id="piecesOpts" hidden>
+      <p class="cap">Every pyramid is a loose piece without a plate, to glue onto a wall or board. Pieces keep their picture position and orientation; batches that fit the bed are exported top left first.</p>
+      <div class="row"><label for="pieceGap">Gap between pieces</label><input id="pieceGap" type="number" min="0.4" max="10" step="0.1" value="1"><span class="unit">mm</span></div>
+    </div>
+    <div class="row"><label for="bed">Printer bed</label><input id="bed" type="number" min="50" max="1000" step="1" value="220"><span class="unit">mm</span></div>
+    <div id="exportErr" class="err" role="alert"></div>
+    <button id="export" class="primary">Export STL</button>
+    <div id="exportMsg" class="cap" role="status"></div>
+  </section>
+
+  <section id="viewWrap" aria-label="3D preview">
+    <div id="view" tabindex="0" aria-label="3D preview. Arrow keys orbit, plus and minus zoom, T top view, Home reset."></div>
+    <div class="viewbar"><button id="topView">Top view</button><button id="resetView">Reset</button></div>
+    <div id="busy" aria-live="polite"></div>
+  </section>
+
+  <section class="panel" aria-label="Information">
+    <h2>Model</h2>
+    <dl class="stats">
+      <dt>Pyramids</dt><dd id="sCount">–</dd>
+      <dt id="sSizeLabel">Plate</dt><dd id="sSize">–</dd>
+      <dt>Max thickness</dt><dd id="sThick">–</dd>
+      <dt>Triangles</dt><dd id="sTris">–</dd>
+      <dt>Build time</dt><dd id="sTime">–</dd>
+      <dt id="sBatchLabel" hidden>Print batches</dt><dd id="sBatch" hidden>–</dd>
+    </dl>
+    <div id="warnings" aria-live="polite"></div>
+
+    <h2>Legend</h2>
+    <div id="legend"></div>
+
+    <h2>Source and crop</h2>
+    <canvas id="src" class="flat" aria-label="Source image with effective crop"></canvas>
+
+    <h2>Diagnostic view</h2>
+    <canvas id="diag" class="flat" aria-label="Sampled colours per pyramid"></canvas>
+    <p class="cap">Diagnostic view — colours are not printed.</p>
+
+    <h2>Prototype limits</h2>
+    <p class="note">Full-image crop only, no save, undo or recovery, and browser colour handling instead of the TA-07 pipeline. Builds run on the main thread.</p>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="pyram3d-core.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

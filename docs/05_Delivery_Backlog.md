@@ -1,0 +1,48 @@
+# Pyram3D Delivery Backlog
+Version 1.3 • 1 November 2026 • Product and development • Status: draft for review
+
+Each requirement ID belongs to exactly one backlog item, and that item's acceptance tests prove it (traceability in document 06). Estimates are made by the team at planning and recorded here.
+
+## Build order and acceptance
+
+**B-0 Foundations.** Delivers TA-02 and document 09; records decisions D-07 to D-10 (document 08). Create the repository, CI pipeline and coding standards; build stack spikes; produce wireframes for document 02; create the test assets (document 06). Acceptance: CI builds and runs the fixture check (`generate_reference.py --check`) on both platforms; decisions are recorded; wireframes are reviewed by product; test assets are committed. Estimate: TBD.
+
+**B-1 Mapping and mesh core.** Delivers PR-01, PR-03, GE-01, GE-05 to GE-09, GE-12 to GE-17, GE-19, GE-21, GE-22. Implement the headless core from document 03 for given footprint colours, without image import. Run a prototype benchmark and print swatches. Acceptance: T-01 to T-03, T-08 and T-09 (same-platform part) pass; swatches printed and reviewed (T-20, swatch stage); benchmark results recorded for D-13. Estimate: TBD.
+
+**B-2 Import and sampling.** Delivers PR-04, TA-01, TA-07, GE-02 to GE-04, GE-10, GE-11. Implement detection, decoding, orientation, colour conversion, canonical source, staged pipeline and exact area sampling. Acceptance: T-05, T-06, T-24 and T-25 (image parsers) pass. Estimate: TBD.
+
+**B-3 Controls and preview.** Delivers PR-02, PR-05, PR-07, PR-08, PR-09, UX-01 to UX-16, TA-03, TA-10, TA-12. Implement all controls, crop and grid coupling, legend, preview, undo and redo, recovery and warnings. Acceptance: T-04, T-07, T-15 to T-17, T-18 (automated part) and T-27 pass. Estimate: TBD.
+
+**B-4 Save and export.** Delivers PR-06, NF-06, NF-07, TA-04 to TA-06, TA-08, TA-09, TA-13, GE-18, GE-20. Implement the project contract, loading order, atomic save and export pair, deterministic STL and sidecar. Acceptance: T-09 (cross-platform part), T-10, T-12 to T-14, T-25 (archives), T-28 and T-29 pass. Estimate: TBD.
+
+**B-5 Validate release.** Delivers NF-01 to NF-05, TA-11, TA-14. Run document 06 in full, confirm error wording, and complete the manual tests. Acceptance: T-11, T-18 (manual part), T-19, T-20 (release stage), T-21 to T-23 and T-26 pass; release exit criteria in document 06 are met. Estimate: TBD.
+
+## Ownership
+
+| Area | Role | Name |
+|---|---|---|
+| Scope, user wording, error messages, release sign-off | Product owner | TBD |
+| Mapping, architecture, performance limits | Engineering lead | TBD |
+| Acceptance evidence, defect triage | Quality engineer | TBD |
+| Printer and material results | Maker tester | TBD |
+| Wireframes and accessibility | Designer | TBD |
+
+## Risks
+
+| ID | Risk | Impact | Mitigation | Owner |
+|---|---|---|---|---|
+| R-01 | Tips break or print poorly at default settings | Unusable output | Swatches in B-1 before UI work; calibrate TA-10 thresholds | Maker tester |
+| R-02 | Exact area sampling too slow at 100 000 pyramids | Misses NF-02 | Benchmark in B-1; parallelise per footprint while keeping GE-04 summation order; lower limits if needed | Engineering lead |
+| R-03 | Colour-management library gaps or licence conflicts | Wrong colours or blocked release | Evaluate in B-0 against TA-07 test assets | Engineering lead |
+| R-04 | Full self-intersection test too slow at scale | Slow export | Export gate uses the GE-21 structural proof; full test only in CI (T-08) | Engineering lead |
+| R-05 | Relief does not visibly convey the image | Product value | Print and review swatches and one full image in B-1 | Product owner |
+| R-06 | Slicers disagree on STL acceptance | Support load | Test two pinned slicers (T-11) | Quality engineer |
+| R-07 | Platform maths differences exceed GE-22 tolerance | Failing cross-platform tests | Decode table, no FMA contraction, fixed summation order; CI compares golden outputs across platforms | Engineering lead |
+
+## Definition of done
+
+Linked tests pass in CI, errors use catalogue wording, accessibility checks for the touched UI pass, and documentation matches the implemented behaviour. Before release, record supported systems, tested print settings, measured performance and known limitations.
+
+## Deferred
+
+Tiling, equilateral triangles, custom mappings, 3MF, batch processing, Linux, inch units and localisation follow a usable MVP. Physical colour reconstruction would require separate optical design.
