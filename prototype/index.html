@@ -7,134 +7,222 @@
 <style>
   :root {
     --bg: #f6f5f2; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6a66; --line: #e2e0da;
-    --accent: #2f6fdb; --error: #b42318; --warn: #9a6700; --view: #e9e7e2; --focus: #2f6fdb;
+    --accent: #2f6fdb; --error: #b42318; --warn: #7a5200; --view: #e9e7e2; --focus: #2f6fdb;
+    --field: #8f8d86; --accent-fill: #2f6fdb; --on-accent: #ffffff;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       --bg: #161615; --panel: #1f1f1d; --ink: #ecebe7; --muted: #a3a29c; --line: #34332f;
       --accent: #7aa7ff; --error: #ff8a80; --warn: #e3b341; --view: #262624; --focus: #7aa7ff;
+      --field: #6a6963; --accent-fill: #3b6fd8; --on-accent: #ffffff;
     }
   }
   :root[data-theme="dark"] {
     --bg: #161615; --panel: #1f1f1d; --ink: #ecebe7; --muted: #a3a29c; --line: #34332f;
     --accent: #7aa7ff; --error: #ff8a80; --warn: #e3b341; --view: #262624; --focus: #7aa7ff;
+      --field: #6a6963; --accent-fill: #3b6fd8; --on-accent: #ffffff;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  [hidden] { display: none !important; }
+  body { margin: 0; display: flex; flex-direction: column; height: 100vh; background: var(--bg); color: var(--ink); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
   header { display: flex; align-items: baseline; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
   header h1 { font-size: 17px; margin: 0; }
   header span { color: var(--muted); font-size: 13px; }
-  main { display: grid; grid-template-columns: 290px 1fr 300px; gap: 12px; padding: 12px 16px; height: calc(100vh - 50px); }
+  main { flex: 1; min-height: 0; display: grid; grid-template-columns: 310px 1fr 300px; gap: 12px; padding: 12px 16px; }
   .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; overflow: auto; }
-  h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 14px 0 6px; }
-  h2:first-child { margin-top: 0; }
-  .row { display: grid; grid-template-columns: 1fr 96px 26px; align-items: center; gap: 6px; margin: 5px 0; }
-  .row label { font-size: 13px; }
-  .row .unit { color: var(--muted); font-size: 12px; }
-  input[type=number], select { width: 100%; padding: 4px 6px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); color: var(--ink); font: inherit; }
-  input[type=color] { width: 100%; height: 28px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); padding: 1px; }
-  .check { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 13px; }
-  .seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  h2 { font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .08em; color: var(--ink); margin: 22px 0 8px; padding-top: 14px; border-top: 1px solid var(--line); }
+  h2:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+  .row { display: grid; grid-template-columns: 1fr 96px 32px; align-items: center; gap: 6px; margin: 8px 0; }
+  .row label, .row > span:first-child { font-size: 14px; }
+  .row .unit { color: var(--muted); font-size: 13px; }
+  input[type=number], select { width: 100%; min-height: 32px; padding: 6px 8px; border: 1px solid var(--field); border-radius: 5px; background: var(--bg); color: var(--ink); font: inherit; }
+  input[type=color] { width: 100%; height: 32px; border: 1px solid var(--field); border-radius: 5px; background: var(--bg); padding: 2px; }
+  .check { display: flex; align-items: center; gap: 8px; margin: 8px 0; font-size: 14px; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--field); border-radius: 6px; overflow: hidden; }
   .seg button { border: 0; padding: 6px; background: var(--bg); color: var(--ink); font: inherit; cursor: pointer; }
-  .seg button[aria-pressed=true] { background: var(--accent); color: #fff; }
+  .seg button[aria-checked=true] { background: var(--accent-fill); color: var(--on-accent); font-weight: 600; }
   button.primary, button.plain { width: 100%; padding: 8px; border-radius: 6px; font: inherit; cursor: pointer; margin-top: 6px; }
-  button.primary { background: var(--accent); color: #fff; border: 0; }
-  button.primary:disabled { opacity: .45; cursor: not-allowed; }
+  button.primary { background: var(--accent-fill); color: var(--on-accent); border: 0; font-weight: 600; }
+  button.primary:disabled { background: var(--line); color: var(--muted); cursor: not-allowed; }
   button.plain { background: var(--bg); color: var(--ink); border: 1px solid var(--line); }
   :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-  .err { color: var(--error); font-size: 12px; margin: 2px 0 6px; }
-  .warn { color: var(--warn); font-size: 12px; margin: 4px 0; }
+  .err { color: var(--error); font-size: 13px; margin: 2px 0 8px; }
+  .warn { color: var(--warn); font-size: 13px; margin: 4px 0 8px; }
   #viewWrap { position: relative; background: var(--view); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; min-height: 320px; }
   #view { position: absolute; inset: 0; }
   #view:focus-visible { outline-offset: -3px; }
   .viewbar { position: absolute; top: 8px; left: 8px; display: flex; gap: 6px; }
-  .viewbar button { padding: 4px 10px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--ink); font: inherit; font-size: 12px; cursor: pointer; }
-  #busy { position: absolute; top: 10px; right: 12px; font-size: 12px; color: var(--muted); }
-  .stats { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 13px; }
+  .viewbar button { padding: 5px 12px; border: 1px solid var(--field); border-radius: 5px; background: var(--panel); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer; }
+  .filelabel { display: block; font-size: 14px; margin-bottom: 6px; }
+  #viewHint { display: none; position: absolute; left: 8px; bottom: 8px; padding: 4px 8px; border-radius: 5px; background: var(--panel); color: var(--muted); font-size: 13px; }
+  #view:focus-visible ~ #viewHint { display: block; }
+  #busy { position: absolute; top: 10px; right: 12px; font-size: 13px; color: var(--muted); }
+  .viewbar button[aria-expanded=true] { border-color: var(--accent); }
+  .popover { position: absolute; top: 40px; left: 8px; width: 250px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
+  #view.stale { opacity: .6; }
+  #staleBadge { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); padding: 6px 12px; border-radius: 6px; background: var(--panel); border: 1px solid var(--error); color: var(--ink); font-size: 13px; }
+  input[aria-invalid=true] { border-color: var(--error); }
+  #exportSummary { font-size: 13px; color: var(--error); }
+  button.fix { margin-left: 2px; padding: 1px 8px; border: 1px solid var(--warn); border-radius: 4px; background: none; color: var(--ink); font: inherit; cursor: pointer; }
+  details.tech summary { font-size: 13px; color: var(--muted); cursor: pointer; margin: 8px 0 4px; }
+  .profile { display: block; width: 100%; height: auto; margin: 4px 0; }
+  .profile .tip { fill: var(--view); stroke: var(--ink); stroke-width: 1.2; stroke-linejoin: round; }
+  .profile .plate { fill: var(--field); opacity: .5; }
+  .profile .dim { stroke: var(--muted); stroke-width: 1; }
+  .profile text { fill: var(--ink); font-size: 12px; }
+  .profile text.name { fill: var(--muted); }
+  .sublabel { font-size: 14px; margin: 8px 0 6px; }
+  .seg-unit { grid-column: 2; width: 96px; }
+  .seg-unit button { padding: 3px 6px; }
+  .sizepair { position: relative; }
+  .suffix { position: relative; }
+  .suffix input { padding-right: 30px; }
+  .suffix .unit { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+  /* bracket from the width row to the height row, with the lock on it */
+  .sizepair::before { content: ''; position: absolute; right: 16px; top: 24px; bottom: 24px; width: 18px; border: 2px solid var(--accent); border-left: 0; border-radius: 0 4px 4px 0; }
+  .sizepair.unlocked::before { border-color: var(--muted); border-style: dashed; }
+  .lock { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 24px; height: 24px; display: grid; place-items: center; padding: 0; border: 1px solid var(--accent); border-radius: 50%; background: var(--panel); color: var(--accent); cursor: pointer; }
+  .lock[aria-pressed=false] { border-color: var(--field); color: var(--muted); }
+  .lock[aria-pressed=false] .shackle { transform: translate(3px, -1.5px); }
+  button.jump { border: 0; padding: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+  #exportSummary button { border: 0; padding: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+  .stats { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; font-size: 14px; }
   .stats dt { color: var(--muted); }
   .stats dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
   canvas.flat { width: 100%; height: auto; display: block; border-radius: 4px; background: var(--view); image-rendering: pixelated; }
-  .cap { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
+  .cap { font-size: 13px; color: var(--muted); margin: 6px 0 10px; }
+  .tipwrap { position: relative; }
+  .infolink { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 2px 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: 13px; cursor: pointer; }
+  .infolink:hover { text-decoration: underline; }
+  .tooltip { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 6px); padding: 10px; background: var(--panel); border: 1px solid var(--field); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.2); }
   #legend svg { width: 100%; height: auto; }
-  #legend text { fill: var(--ink); font-size: 11px; }
-  .note { font-size: 12px; color: var(--muted); }
+  #legend text { fill: var(--ink); font-size: 12px; }
+  .note { font-size: 13px; color: var(--muted); }
+  @media (max-width: 1280px) and (min-width: 1001px) {
+    /* the information panel moves below the settings so the preview keeps its width */
+    main { grid-template-columns: 310px 1fr; grid-template-rows: 3fr 2fr; }
+    #viewWrap { grid-column: 2; grid-row: 1 / span 2; }
+  }
   @media (max-width: 1000px) {
-    main { grid-template-columns: 1fr; height: auto; }
-    #viewWrap { height: 60vh; }
+    /* preview first and kept in view while scrolling the settings */
+    body { height: auto; }
+    main { grid-template-columns: 1fr; }
+    #viewWrap { order: -1; position: sticky; top: 0; z-index: 1; height: 40vh; }
   }
 </style>
 </head>
 <body>
-<header><h1>Pyram3D</h1><span>Prototype · local only · mapping PYRAMID_MAPPING_V1</span></header>
+<header><h1>Pyram3D</h1><span>Prototype · local only</span></header>
 <main>
   <section class="panel" aria-label="Settings">
     <h2>Image</h2>
-    <input id="file" type="file" accept="image/png,image/jpeg" aria-label="Choose PNG or JPEG image">
-    <p class="cap" id="imgInfo">Demo image loaded</p>
+    <label class="filelabel" for="file">Choose a PNG or JPEG image</label>
+    <input id="file" type="file" accept="image/png,image/jpeg">
+    <p class="cap" id="imgInfo" role="status">Demo image loaded</p>
     <div id="imgErr" class="err" role="alert"></div>
+    <div class="row"><label for="bg">Transparent areas</label><input id="bg" type="color" value="#ffffff"><span class="unit"></span></div>
 
     <h2>Shape</h2>
-    <div class="seg" role="group" aria-label="Shape">
-      <button id="shapeTri" aria-pressed="true">Triangle</button>
-      <button id="shapeSq" aria-pressed="false">Square</button>
+    <div class="seg" role="radiogroup" aria-label="Shape">
+      <button id="shapeTri" type="button" role="radio" aria-checked="true">Triangle</button>
+      <button id="shapeSq" type="button" role="radio" aria-checked="false">Square</button>
+    </div>
+    <div class="tipwrap">
+      <button id="legendBtn" type="button" class="infolink" aria-expanded="false" aria-controls="legendTip" aria-describedby="legend">
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 7v4.5M8 4.6v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        How colours move the tips
+      </button>
+      <div id="legendTip" class="tooltip" hidden><div id="legend"></div></div>
     </div>
 
-    <h2>Grid and size</h2>
+    <h2>Detail</h2>
     <div class="row"><label for="columns">Columns</label><input id="columns" type="number" min="1" max="500" step="1" value="48"><span class="unit"></span></div>
     <div class="row"><label for="rows">Rows</label><input id="rows" type="number" min="1" max="500" step="1" value="32"><span class="unit"></span></div>
-    <label class="check"><input id="rowsFollow" type="checkbox" checked> Rows follow crop</label>
-    <div class="row"><label for="pitch">Cell pitch</label><input id="pitch" type="number" min="1" max="20" step="0.1" value="3"><span class="unit">mm</span></div>
-    <div class="row"><label for="plate">Plate thickness</label><input id="plate" type="number" min="0.8" max="10" step="0.1" value="1.2"><span class="unit">mm</span></div>
-    <div id="gridErr" class="err" role="alert"></div>
+    <p class="cap" id="rowsNote" role="status"></p>
 
-    <h2>Tips</h2>
-    <div class="row"><label for="hMin">Minimum height</label><input id="hMin" type="number" min="0.2" max="30" step="0.1" value="0.8"><span class="unit">mm</span></div>
-    <div class="row"><label for="hMax">Maximum height</label><input id="hMax" type="number" min="0.2" max="30" step="0.1" value="4"><span class="unit">mm</span></div>
+    <h2>Output size</h2>
+    <div class="row"><span id="unitLabel">Units</span>
+      <div class="seg seg-unit" role="radiogroup" aria-labelledby="unitLabel">
+        <button id="unitMm" type="button" role="radio" aria-checked="true">mm</button>
+        <button id="unitCm" type="button" role="radio" aria-checked="false">cm</button>
+      </div>
+    </div>
+    <div id="sizePair" class="sizepair">
+      <div class="row"><label for="outW">Width</label><div class="suffix"><input id="outW" type="number" min="0" step="0.01" value="144"><span class="unit sizeUnit">mm</span></div></div>
+      <div class="row"><label for="outH">Height</label><div class="suffix"><input id="outH" type="number" min="0" step="0.01" value="96"><span class="unit sizeUnit">mm</span></div></div>
+      <button id="sizeLock" type="button" class="lock" aria-pressed="true" aria-label="Link width and height to the picture's proportions (linked)" title="Width and height keep the picture's proportions. Select to set them separately.">
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+          <rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor" stroke="none"/>
+          <path class="shackle" d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/>
+        </svg>
+      </button>
+    </div>
+    <div class="row"><label for="pitch">Cell size</label><input id="pitch" type="number" min="1" max="200" step="0.01" value="3"><span class="unit">mm</span></div>
+    <p class="cap" id="anchorNote">The width stays the same when columns, rows or the crop change.</p>
+
+    <h2>Relief</h2>
+    <div class="row"><label for="hMin">Lowest tip</label><input id="hMin" type="number" min="0.2" max="400" step="0.01" value="0.8"><span class="unit">mm</span></div>
+    <div class="row"><label for="hMax">Tallest tip</label><input id="hMax" type="number" min="0.2" max="400" step="0.01" value="4"><span class="unit">mm</span></div>
+    <svg id="profile" class="profile" viewBox="0 0 270 124" role="img" aria-label="Side view of the lowest and tallest tip to scale"></svg>
+    <label class="check"><input id="reliefScale" type="checkbox" checked> Scale heights with output size</label>
+    <p class="cap" id="reliefMm"></p>
     <div class="row"><label for="alpha">Tip displacement</label><input id="alpha" type="number" min="0" max="98" step="1" value="95"><span class="unit">%</span></div>
     <label class="check"><input id="invert" type="checkbox" checked> Invert brightness (dark is tall)</label>
-    <div class="row"><label for="bg">Background</label><input id="bg" type="color" value="#ffffff" aria-label="Background colour for transparent pixels"><span class="unit"></span></div>
-    <div id="fieldErr" class="err" role="alert"></div>
 
-    <h2>Light (preview only)</h2>
-    <div class="row"><label for="az">Azimuth</label><input id="az" type="number" min="0" max="345" step="15" value="315"><span class="unit">°</span></div>
-    <div class="row"><label for="el">Elevation</label><input id="el" type="number" min="10" max="90" step="5" value="45"><span class="unit">°</span></div>
-    <div class="row"><label for="li">Intensity</label><input id="li" type="number" min="0" max="100" step="5" value="80"><span class="unit">%</span></div>
+    <h2>Printer</h2>
+    <div class="sublabel" id="printAsLabel">Print as</div>
+    <div class="seg" role="radiogroup" aria-labelledby="printAsLabel">
+      <button id="modePlate" type="button" role="radio" aria-checked="true">Plate</button>
+      <button id="modePieces" type="button" role="radio" aria-checked="false">Loose pieces</button>
+    </div>
+    <p class="cap" id="plateNote">One solid plate with all pyramids on it. At most 1 m per side.</p>
+    <p class="cap" id="piecesNote" hidden>Every pyramid is a loose piece without a plate, to glue onto a wall or board. Pieces keep their picture position and orientation; batches that fit the bed are exported top left first.</p>
+    <div class="row" id="plateOpts"><label for="plate">Plate thickness</label><input id="plate" type="number" min="0.8" max="10" step="0.1" value="1.2"><span class="unit">mm</span></div>
+    <div class="row" id="gapOpts" hidden><label for="pieceGap">Gap between pieces</label><input id="pieceGap" type="number" min="0.4" max="10" step="0.1" value="1"><span class="unit">mm</span></div>
+    <div class="row"><label for="bed">Printer bed</label><input id="bed" type="number" min="50" max="1000" step="1" value="220"><span class="unit">mm</span></div>
 
     <h2>Export</h2>
-    <div class="seg" role="group" aria-label="Export as">
-      <button id="modePlate" aria-pressed="true">Plate</button>
-      <button id="modePieces" aria-pressed="false">Single pyramids</button>
-    </div>
-    <div id="piecesOpts" hidden>
-      <p class="cap">Every pyramid is a loose piece without a plate, to glue onto a wall or board. Pieces keep their picture position and orientation; batches that fit the bed are exported top left first.</p>
-      <div class="row"><label for="pieceGap">Gap between pieces</label><input id="pieceGap" type="number" min="0.4" max="10" step="0.1" value="1"><span class="unit">mm</span></div>
-    </div>
-    <div class="row"><label for="bed">Printer bed</label><input id="bed" type="number" min="50" max="1000" step="1" value="220"><span class="unit">mm</span></div>
-    <div id="exportErr" class="err" role="alert"></div>
-    <button id="export" class="primary">Export STL</button>
+    <div id="exportSummary" role="status"></div>
+    <button id="export" type="button" class="primary">Export STL</button>
     <div id="exportMsg" class="cap" role="status"></div>
   </section>
 
   <section id="viewWrap" aria-label="3D preview">
-    <div id="view" tabindex="0" aria-label="3D preview. Arrow keys orbit, plus and minus zoom, T top view, Home reset."></div>
-    <div class="viewbar"><button id="topView">Top view</button><button id="resetView">Reset</button></div>
+    <div id="view" tabindex="0" role="application" aria-label="3D preview. Arrow keys orbit, plus and minus zoom, T top view, Home reset."></div>
+    <div id="viewHint" aria-hidden="true">Arrows orbit · + − zoom · T top view · Home reset</div>
+    <div class="viewbar">
+      <button id="topView" type="button">Top view</button><button id="resetView" type="button">Reset</button>
+      <button id="lightBtn" type="button" aria-expanded="false" aria-controls="lightPanel">Light</button>
+    </div>
+    <div id="lightPanel" class="popover" role="group" aria-label="Light, preview only" hidden>
+      <div class="row"><label for="az">Azimuth</label><input id="az" type="number" min="0" max="345" step="15" value="315"><span class="unit">°</span></div>
+      <div class="row"><label for="el">Elevation</label><input id="el" type="number" min="10" max="90" step="5" value="45"><span class="unit">°</span></div>
+      <div class="row"><label for="li">Intensity</label><input id="li" type="number" min="0" max="100" step="5" value="80"><span class="unit">%</span></div>
+      <p class="cap">Preview only. Light is not exported.</p>
+    </div>
+    <div id="staleBadge" hidden>Preview not updated. Fix the marked settings to refresh it.</div>
     <div id="busy" aria-live="polite"></div>
   </section>
 
   <section class="panel" aria-label="Information">
     <h2>Model</h2>
     <dl class="stats">
-      <dt>Pyramids</dt><dd id="sCount">–</dd>
-      <dt id="sSizeLabel">Plate</dt><dd id="sSize">–</dd>
+      <dt>Output size</dt><dd id="sSize">–</dd>
+      <dt>Cell size</dt><dd id="sCell">–</dd>
+      <dt>Tip heights</dt><dd id="sRelief">–</dd>
       <dt>Max thickness</dt><dd id="sThick">–</dd>
-      <dt>Triangles</dt><dd id="sTris">–</dd>
-      <dt>Build time</dt><dd id="sTime">–</dd>
+      <dt>Pyramids</dt><dd id="sCount">–</dd>
       <dt id="sBatchLabel" hidden>Print batches</dt><dd id="sBatch" hidden>–</dd>
     </dl>
+    <details class="tech">
+      <summary>Technical</summary>
+      <dl class="stats">
+        <dt>Triangles</dt><dd id="sTris">–</dd>
+        <dt>Build time</dt><dd id="sTime">–</dd>
+        <dt>Mapping</dt><dd>PYRAMID_MAPPING_V1</dd>
+      </dl>
+    </details>
     <div id="warnings" aria-live="polite"></div>
-
-    <h2>Legend</h2>
-    <div id="legend"></div>
 
     <h2>Source and crop</h2>
     <canvas id="src" class="flat" aria-label="Source image with effective crop"></canvas>

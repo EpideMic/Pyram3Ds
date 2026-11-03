@@ -1,6 +1,6 @@
 # Pyram3D documentation pack
 
-Version 1.3 — lean edition — 1 November 2026. All documents are in English. Markdown is the source of truth; Word versions can be exported from it when needed.
+Version 1.4 — lean edition — 2 November 2026. All documents are in English. Markdown is the source of truth; Word versions can be exported from it when needed.
 
 1. Product requirements (PR-xx, NF-xx)
 2. Interaction specification (UX-xx, control table)
@@ -19,6 +19,16 @@ Developer extras in docs/: project.schema.json, export-settings.schema.json, exa
 Defaults, platforms, performance targets, print tolerances and runtime limits are proposals; see the decision log in document 08. The application, benchmarks and physical print validation have not been completed. This pack covers the pyramid concept, not the separate shadow sculpture project.
 
 ## Change log
+
+**1.4 (2 November 2026).** Output size and UX review.
+- Output size is set by width, height or cell size; the value edited last stays fixed when the grid changes (UX-17). Width and height can be shown in mm or cm with two decimals; geometry and files stay in millimetres. A lock between width and height replaces the "Rows follow crop" checkbox; opened, the height sets the rows (UX-14).
+- Tip heights stay in millimetres, with a to-scale side view of a low and a tall tip and an option, on by default, to scale them with the output size (UX-18); project.json gains the optional height.scaleWithSize.
+- Pitch is now 1–200 mm and stored heights 0.2–400 mm; the 1000 mm plate limit stays. project.json gains the optional grid.sizeAnchor and height.scaleWithSize; the 1.0 contract is amended before release (D-19).
+- Settings follow the workflow (Image, Shape, Detail, Output size, Relief, Printer, Export); light controls move to a preview popover; the information panel leads with size, cell and tip heights; responsive layouts for medium and narrow windows.
+- Errors appear below their field with a summary above Export and a dimmed, marked preview; warnings also appear below their field.
+- Accessibility: radio-group segmented controls, units associated with fields, a visible keyboard hint for the preview and a note when manual rows unlink width and height.
+- Readability: one locale-aware number format in every panel, warnings in full only below their field with a linked count in the information panel, and the mapping version moved from the header to Technical; the colour legend moved into a tooltip in the Shape section (UX-06).
+- New codes E-FLD-004 to E-FLD-006, E-GRID-004 and E-GRID-005; new test T-30; decisions D-18 and D-19.
 
 **1.3 (1 November 2026).** Review by architecture, development and QA.
 - Determinism is now byte-identical within one build and platform and within 0.001 mm across platforms. Achieved with a decode table, no floating-point contraction and a fixed summation order.

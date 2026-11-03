@@ -1,5 +1,5 @@
 # Pyram3D Delivery Backlog
-Version 1.3 • 1 November 2026 • Product and development • Status: draft for review
+Version 1.4 • 2 November 2026 • Product and development • Status: draft for review
 
 Each requirement ID belongs to exactly one backlog item, and that item's acceptance tests prove it (traceability in document 06). Estimates are made by the team at planning and recorded here.
 
@@ -11,7 +11,7 @@ Each requirement ID belongs to exactly one backlog item, and that item's accepta
 
 **B-2 Import and sampling.** Delivers PR-04, TA-01, TA-07, GE-02 to GE-04, GE-10, GE-11. Implement detection, decoding, orientation, colour conversion, canonical source, staged pipeline and exact area sampling. Acceptance: T-05, T-06, T-24 and T-25 (image parsers) pass. Estimate: TBD.
 
-**B-3 Controls and preview.** Delivers PR-02, PR-05, PR-07, PR-08, PR-09, UX-01 to UX-16, TA-03, TA-10, TA-12. Implement all controls, crop and grid coupling, legend, preview, undo and redo, recovery and warnings. Acceptance: T-04, T-07, T-15 to T-17, T-18 (automated part) and T-27 pass. Estimate: TBD.
+**B-3 Controls and preview.** Delivers PR-02, PR-05, PR-07, PR-08, PR-09, UX-01 to UX-18, TA-03, TA-10, TA-12. Implement all controls, crop and grid coupling, output size and scaled tip heights, legend, preview, undo and redo, recovery and warnings. Acceptance: T-04, T-07, T-15 to T-17, T-18 (automated part), T-27 and T-30 pass. Estimate: TBD.
 
 **B-4 Save and export.** Delivers PR-06, NF-06, NF-07, TA-04 to TA-06, TA-08, TA-09, TA-13, GE-18, GE-20. Implement the project contract, loading order, atomic save and export pair, deterministic STL and sidecar. Acceptance: T-09 (cross-platform part), T-10, T-12 to T-14, T-25 (archives), T-28 and T-29 pass. Estimate: TBD.
 
