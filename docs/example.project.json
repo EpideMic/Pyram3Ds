@@ -28,7 +28,8 @@
   "grid": {
     "columns": 48,
     "rows": 32,
-    "pitchMm": 3
+    "pitchMm": 3,
+    "sizeAnchor": "width"
   },
   "shape": "triangle",
   "presets": {
@@ -38,7 +39,8 @@
   "height": {
     "minMm": 0.8,
     "maxMm": 4,
-    "invert": true
+    "invert": true,
+    "scaleWithSize": true
   },
   "plateThicknessMm": 1.2,
   "tipDisplacement": 0.95

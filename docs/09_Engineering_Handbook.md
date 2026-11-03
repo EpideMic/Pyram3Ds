@@ -1,5 +1,5 @@
 # Pyram3D Engineering Handbook
-Version 1.3 • 1 November 2026 • Development team • Status: draft for review
+Version 1.4 • 2 November 2026 • Development team • Status: draft for review
 
 Language-specific details are filled in once D-07 is decided (document 08).
 

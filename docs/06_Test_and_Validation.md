@@ -1,5 +1,5 @@
 # Pyram3D Validation Plan
-Version 1.3 • 1 November 2026 • Quality and engineering • Status: draft for review
+Version 1.4 • 2 November 2026 • Quality and engineering • Status: draft for review
 
 Test IDs (T-xx) are referenced by backlog items in document 05. **Auto** tests run in CI on Windows and macOS for every pull request; **Nightly** tests run on the reference machines; **Manual** tests follow the procedure given and record evidence. Values marked proposed are confirmed through decisions D-12 and D-13 before they are used as pass criteria.
 
@@ -15,7 +15,7 @@ generate_reference.py, run with `--check`, verifies reference_colours.csv, refer
 
 **T-03 Independent implementation (Auto).** The application's mapping reproduces the fixtures without reusing generate_reference.py code.
 
-**T-04 Field validation (Auto, UI).** Each control in the document 02 table: minimum, maximum, one step beyond each, non-numeric input and locale decimal separator; values are stored snapped to their step; E-FLD-001 to E-FLD-003 shown with catalogue wording.
+**T-04 Field validation (Auto, UI).** Each control in the document 02 table: minimum, maximum, one step beyond each, non-numeric input and locale decimal separator; entered values are stored snapped to their step and derived values are not (UX-17); E-FLD-001 to E-FLD-006, E-GRID-004 and E-GRID-005 shown below the field with catalogue wording; the summary above Export names each invalid field in panel order and moves focus to it (UX-09).
 
 **T-05 Image decoding (Auto).** Every image asset gives its expected result. For successful decodes, each listed probe pixel matches expected sRGB values from LittleCMS 2 (relative colorimetric with black point compensation, version pinned in the test project) within 1/255 per channel. Expected error and warning codes match exactly.
 
@@ -41,7 +41,7 @@ generate_reference.py, run with `--check`, verifies reference_colours.csv, refer
 
 **T-16 Undo and recovery (Auto).** 51 changes drop the oldest; undo and redo restore every setting; a recovery copy appears within 60 s of a change; it is deleted after save or discard; killing the process and restarting offers recovery; a corrupt recovery file is reported and kept aside; discard and overwrite confirmations appear.
 
-**T-17 Warnings (Auto).** Each W-PRN rule triggers exactly at its threshold, not one step below, and never blocks export.
+**T-17 Warnings (Auto).** Each W-PRN rule triggers exactly at its threshold, not one step below, appears in full below its field and as a field link in the warnings count (UX-10), and never blocks export. With a decimal-comma locale, the information panel, captions and side view show the same separator as the fields (UX controls).
 
 **T-18 Accessibility (Auto and Manual).** Auto: Accessibility Insights for Windows and the macOS Accessibility Inspector audit report no failures. Manual: complete import to export using only the keyboard, including orbiting the preview, then repeat with Narrator and VoiceOver on the platform versions under test. Criteria: WCAG 2.2 success criteria 1.3.1, 1.4.1, 1.4.3, 1.4.11, 2.1.1, 2.1.2, 2.4.3, 2.4.7, 2.5.8, 3.3.1, 3.3.2 and 4.1.2.
 
@@ -61,9 +61,11 @@ generate_reference.py, run with `--check`, verifies reference_colours.csv, refer
 
 **T-26 Logging and crash reports (Auto).** Logs rotate at 5 × 5 MiB; a forced crash writes a report; neither contains full paths or pixel data.
 
-**T-27 UI behaviour and defaults (Auto, UI).** Import shows the TA-12 defaults; the workflow, layout elements and diagnostic-view label of UX-01 to UX-03 are present; the legend switches with the shape and shows both triangle halves (UX-06); invert changes only heights (UX-04); preview controls including keyboard (UX-05); all units are mm and all text is English (PR-09).
+**T-27 UI behaviour and defaults (Auto, UI).** Import shows the TA-12 defaults; the workflow, layout elements and diagnostic-view label of UX-01 to UX-03 are present; the legend switches with the shape and shows both triangle halves (UX-06); invert changes only heights (UX-04); preview controls including keyboard, the visible key hint and the light popover (UX-05); the panel arrangement at window widths of 1400, 1200 and 800 px (UX-02); geometry, cell size, plate and bed are shown in mm, output size in the display unit, and all text is English (PR-09).
 
 **T-28 Schema and runtime agreement (Auto).** For every limit in TA-13, the schema bounds and the runtime constants are equal; example.project.json validates; projects at each limit save and reopen.
+
+**T-30 Output size and tip heights (Auto, UI).** For each anchor (width, height, pitch): changing columns, rows with width and height unlinked, the crop and the shape keeps the anchored value and recomputes the others (UX-17). Editing a field makes it the anchor and updates the note. A derived pitch of 0.99 and 200.01 mm gives E-GRID-004 at the anchored field; 1 and 200 mm pass. Width and height accept two decimals. The lock: closing it derives rows from the crop; opening it, or typing rows, unlinks; while unlinked a height sets rows = round(height / pitch), shows rows × pitch after leaving the field, and gives E-GRID-005 below 1 or above 500 rows; unlinking while height is the anchor moves the anchor to width (UX-14). Switching the display unit between mm and cm changes no stored setting and no mesh byte, and the anchored value round-trips without loss. With "Scale heights with output size" on, doubling the pitch doubles both heights in the mesh exactly and the fields show them rounded to 0.01 mm; editing a height and then changing the pitch keeps the edited proportion; a scaled lowest tip below 0.2 mm gives E-FLD-004 and a scaled tallest tip above 400 mm gives E-FLD-006. With it off, changing the pitch leaves the heights unchanged. The side view matches the current cell size, heights and plate, and its text alternative states them (UX-18). A project without sizeAnchor opens with pitch as anchor, and one without scaleWithSize opens with scaling off. Import keeps the anchor (UX-15).
 
 **T-29 Error catalogue coverage (Auto).** Every code in the document 04 catalogue is triggered by at least one test with the catalogue wording; E-MESH-001 is triggered through the fault-injection hook; a CI script fails if a catalogue code has no test.
 
@@ -73,7 +75,7 @@ Kept under `tests/assets`, each with an expected-result entry (probe pixels or e
 
 **Images.** sRGB PNG 8-bit and 16-bit; 16-bit PNG with alpha; greyscale PNG; palette PNG with and without tRNS; interlaced PNG; PNG with alpha including fully transparent areas; APNG; PNG with a Display P3 iCCP profile; PNG with a corrupt iCCP profile; PNG with gAMA only; JPEG with each EXIF orientation 1–8; JPEG with EXIF orientation and an Adobe RGB profile; progressive JPEG; CMYK, YCCK, 12-bit and arithmetic-coded JPEG; JPEG with a corrupt profile; truncated PNG and JPEG; a text file named .png; a PNG named .jpg; 1 × 1, 16384 × 1, 4000 × 4000 and 4000 × 4001 pixel images; a file exactly 25 MiB and one 1 byte larger; the asymmetric marker image; the diagonal two-colour chart; a hue wheel; a greyscale ramp.
 
-**Projects.** Valid 1.0 project; 1.0 project without requestedCrop; 1.1 project with an unknown field; 2.0 project; unknown mapping ID; schema failure; each semantic failure; digest mismatch; encrypted, ZIP64 and symbolic-link entries; traversal, absolute and drive-letter paths; duplicate and case-variant names; local and central header mismatch; CRC error; a ZIP bomb expanding beyond the TA-13 limits; project.json over 1 MiB, with duplicate keys, NaN and deep nesting; source.png declaring 100000 × 100000 pixels; oversized ancillary chunks.
+**Projects.** Valid 1.0 project; 1.0 project without requestedCrop; 1.0 project without sizeAnchor or scaleWithSize; 1.1 project with an unknown field; 2.0 project; unknown mapping ID; schema failure; each semantic failure; digest mismatch; encrypted, ZIP64 and symbolic-link entries; traversal, absolute and drive-letter paths; duplicate and case-variant names; local and central header mismatch; CRC error; a ZIP bomb expanding beyond the TA-13 limits; project.json over 1 MiB, with duplicate keys, NaN and deep nesting; source.png declaring 100000 × 100000 pixels; oversized ancillary chunks.
 
 ## Reference environment
 
@@ -126,6 +128,7 @@ Record automated results, slicer checks, sample findings with photos, platform s
 | UX-11 | T-18 | B-3 |
 | UX-12 to UX-15 | T-07 | B-3 |
 | UX-16 | T-04, T-29 | B-3 |
+| UX-17, UX-18 | T-30, T-04 | B-3 |
 | GE-01 | T-01, T-03 | B-1 |
 | GE-02 to GE-04 | T-06 | B-2 |
 | GE-05 to GE-08 | T-01 | B-1 |

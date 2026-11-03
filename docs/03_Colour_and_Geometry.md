@@ -1,5 +1,5 @@
 # Pyram3D Colour and Geometry Specification
-Version 1.3 • 1 November 2026 • Geometry and test engineering • Status: draft for review
+Version 1.4 • 2 November 2026 • Geometry and test engineering • Status: draft for review
 
 This document is normative. "Must" marks a requirement; GE-xx IDs are referenced by document 06. generate_reference.py is an executable reference for GE-02 to GE-18.
 
@@ -21,7 +21,7 @@ This document is normative. "Must" marks a requirement; GE-xx IDs are referenced
 
 **GE-08 Saturation.** With base centroid G, apex XY is P=G+alpha*S*(Q-G). Set 0 <= alpha <= 0.98; proposed default 0.95. This inset prevents collapsed side faces. S=0 centres the tip. The user interface calls alpha "tip displacement"; the project stores it as tipDisplacement.
 
-**GE-09 Height.** With a=hMin and b=hMax: inversion off gives h=a+L*(b-a); inversion on gives h=a+(1-L)*(b-a). Apex Z=plateThickness+h. Inversion preserves X and Y. Black and white are centred, with opposite height extremes.
+**GE-09 Height.** hMin and hMax are millimetres; the user interface may scale them with the pitch (document 02, UX-18) and always passes millimetres to the core. With a=hMin and b=hMax: inversion off gives h=a+L*(b-a); inversion on gives h=a+(1-L)*(b-a). Apex Z=plateThickness+h. Inversion preserves X and Y. Black and white are centred, with opposite height extremes.
 
 ## Grid and printable surface
 

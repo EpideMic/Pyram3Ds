@@ -1,5 +1,5 @@
 # Pyram3D Product Requirements
-Version 1.3 • 1 November 2026 • Product and engineering • Status: draft for review
+Version 1.4 • 2 November 2026 • Product and engineering • Status: draft for review
 
 Requirement IDs (PR-xx functional, NF-xx non-functional) are referenced by documents 05 and 06. Terms are defined in document 08. "Proposed" marks a decision that is not yet confirmed; see the decision log in document 08.
 
@@ -7,13 +7,13 @@ Requirement IDs (PR-xx functional, NF-xx non-functional) are referenced by docum
 
 **PR-01 Purpose.** Convert an uploaded image into a printable relief. Every pyramid has the same material colour. Apex position encodes hue and saturation; height encodes lightness. The result remains monochrome.
 
-**PR-02 Required controls.** Shape (three or four side faces), image crop, grid columns and rows, cell pitch, plate thickness, minimum and maximum tip height, tip displacement, transparency background colour, an independent Invert brightness switch and a 3D preview. Ranges and steps are defined in document 02.
+**PR-02 Required controls.** Shape (three or four side faces), image crop, grid columns and rows, output size (width, height or cell size, UX-17), plate thickness, lowest and tallest tip height with the option to scale them with the output size (UX-18), tip displacement, printer bed size, transparency background colour, an independent Invert brightness switch and a 3D preview. Ranges and steps are defined in document 02.
 
 **PR-03 Colour mapping.** Triangle: red, green and blue corners. Square: red, yellow, cyan and blue corners. Neutral colours have centred tips. Exact coordinates and formulas are defined only in document 03.
 
 **PR-04 Image preparation.** Accept PNG and JPEG within the input scope of document 04, apply orientation, convert supported profiles to sRGB and composite transparency against the selected background colour (default white). Crop without stretching. Average source colours independently over each pyramid footprint.
 
-**PR-05 Grid behaviour.** Square mode creates one pyramid per grid cell; triangle mode creates two. Display total count and physical dimensions. Switching shape preserves source, crop and common settings, then resamples the image. Crop, columns and rows follow the coupling rules in document 02. A shape switch that exceeds the pyramid limit is applied, shows E-GRID-002 and disables export until the grid is reduced.
+**PR-05 Grid behaviour.** Square mode creates one pyramid per grid cell; triangle mode creates two. Display total count and physical dimensions. The user sets the output size directly; the relief can scale with it. Switching shape preserves source, crop and common settings, then resamples the image. Crop, columns and rows follow the coupling rules in document 02. A shape switch that exceeds the pyramid limit is applied, shows E-GRID-002 and disables export until the grid is reduced.
 
 **PR-06 Output.** Save an editable project (`.pyram3d`) containing source image and settings. Export a connected watertight binary STL in millimetres, with a settings sidecar. The preview and export use the same generated geometry. Export output is deterministic (document 03).
 
@@ -21,7 +21,7 @@ Requirement IDs (PR-xx functional, NF-xx non-functional) are referenced by docum
 
 **PR-08 Printability warnings.** Warn, without blocking export, when the plate exceeds the configured printer bed or when tips are likely to be fragile (rules in document 04).
 
-**PR-09 MVP boundary.** One material, rectangular plate, local processing, English user interface, millimetres only. Exclude physical colour reconstruction, coloured lighting, equilateral layouts, automatic tiling, batch processing, inch units and localisation.
+**PR-09 MVP boundary.** One material, rectangular plate, local processing, English user interface. Geometry, files and printer settings are in millimetres; output width and height can also be shown in centimetres (UX-17). Exclude physical colour reconstruction, coloured lighting, equilateral layouts, automatic tiling, batch processing, inch units and localisation.
 
 ## Non-functional requirements
 
