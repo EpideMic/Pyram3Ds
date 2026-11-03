@@ -61,7 +61,7 @@ generate_reference.py, run with `--check`, verifies reference_colours.csv, refer
 
 **T-26 Logging and crash reports (Auto).** Logs rotate at 5 × 5 MiB; a forced crash writes a report; neither contains full paths or pixel data.
 
-**T-27 UI behaviour and defaults (Auto, UI).** Import shows the TA-12 defaults; the workflow, layout elements and diagnostic-view label of UX-01 to UX-03 are present; the legend switches with the shape and shows both triangle halves (UX-06); invert changes only heights (UX-04); preview controls including keyboard, the visible key hint and the light popover (UX-05); the panel arrangement at window widths of 1400, 1200 and 800 px (UX-02); geometry, cell size, plate and bed are shown in mm, output size in the display unit, and all text is English (PR-09).
+**T-27 UI behaviour and defaults (Auto, UI).** Import shows the TA-12 defaults; the workflow, layout elements and diagnostic-view label of UX-01 to UX-03 are present; the legend tooltip opens on hover and on keyboard focus, stays open after a click, closes on Escape and on a click elsewhere, sets aria-expanded accordingly, switches with the shape and shows both triangle halves (UX-06); invert changes only heights (UX-04); preview controls including keyboard, the visible key hint and the light popover (UX-05); the panel arrangement at window widths of 1400, 1200 and 800 px (UX-02); geometry, cell size, plate and bed are shown in mm, output size in the display unit, and all text is English (PR-09).
 
 **T-28 Schema and runtime agreement (Auto).** For every limit in TA-13, the schema bounds and the runtime constants are equal; example.project.json validates; projects at each limit save and reopen.
 
