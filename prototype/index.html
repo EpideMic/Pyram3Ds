@@ -98,6 +98,10 @@
   #legend svg { width: 100%; height: auto; }
   #legend text { fill: var(--ink); font-size: 12px; }
   .note { font-size: 13px; color: var(--muted); }
+  .panel-footer { border-top: 1px solid var(--line); margin-top: 22px; padding: 14px 0 4px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+  .panel-footer a { color: var(--accent); text-decoration: none; }
+  .panel-footer a:hover, .panel-footer a:focus-visible { text-decoration: underline; }
+  .panel-footer small { color: var(--muted); font-size: 12px; }
   @media (max-width: 1280px) and (min-width: 1001px) {
     /* the information panel moves below the settings so the preview keeps its width */
     main { grid-template-columns: 310px 1fr; grid-template-rows: 3fr 2fr; }
@@ -185,6 +189,11 @@
     <div id="exportSummary" role="status"></div>
     <button id="export" type="button" class="primary">Export STL</button>
     <div id="exportMsg" class="cap" role="status"></div>
+
+    <footer class="panel-footer">
+      <a href="https://ko-fi.com/T0Q82BXFGL" target="_blank" rel="noopener noreferrer">☕ Enjoying Pyram3D? Support it on Ko-fi</a>
+      <small>Free for non-commercial use · <a href="https://github.com/EpideMic/Pyram3Ds/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License</a></small>
+    </footer>
   </section>
 
   <section id="viewWrap" aria-label="3D preview">
