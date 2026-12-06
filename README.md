@@ -50,3 +50,17 @@ Defaults, platforms, performance targets, print tolerances and runtime limits ar
 **1.2 (1 November 2026).** Gap analysis: IDs, non-functional requirements, UX rules, error catalogue, glossary, decision log and engineering handbook.
 
 **1.1 (1 November 2026).** Lean edition.
+
+## License & support
+
+Pyram3D is **free for non-commercial use** under the
+[PolyForm Noncommercial License 1.0.0](LICENSE): personal, hobby, educational, research and
+charitable use are all welcome. Using the code or documents in a commercial product or service is
+not allowed. If you would like to do that, please ask.
+
+**Models you make with Pyram3D are yours**, including to print, gift or sell.
+
+Third-party parts keep their own licenses: three.js (MIT), loaded by the prototype.
+
+Pyram3D costs nothing and never will. If it was useful to you, you can support my work on
+[Ko-fi](https://ko-fi.com/T0Q82BXFGL) ☕. Thank you!
