@@ -468,7 +468,7 @@
     const k = r.crop, x = k.x * scale, y = k.y * scale, w = k.width * scale, h = k.height * scale;
     g.fillStyle = 'rgba(0,0,0,0.55)';
     g.fillRect(0, 0, c.width, y); g.fillRect(0, y + h, c.width, c.height - y - h); g.fillRect(0, y, x, h); g.fillRect(x + w, y, c.width - x - w, h);
-    g.strokeStyle = '#2f6fdb'; g.lineWidth = 2; g.strokeRect(x + 1, y + 1, w - 2, h - 2);
+    g.strokeStyle = '#f5a524'; g.lineWidth = 2; g.strokeRect(x + 1, y + 1, w - 2, h - 2);
   }
   function drawDiag(r, enc) {
     const c = $('diag'), cell = Math.max(2, Math.floor(560 / Math.max(r.columns, r.rows * r.columns / r.rows)));
@@ -581,6 +581,17 @@
       $('exportMsg').textContent = `Exported ${archive} with ${files.length} batches (${mb} MB of STL): r = batch row from the top, c = batch column from the left.`;
     }
   };
+
+  // theme: System follows prefers-color-scheme, Light and Dark override it (per-browser preference)
+  const THEMES = { themeSystem: '', themeLight: 'light', themeDark: 'dark' };
+  const checkTheme = radios(Object.keys(THEMES), id => setTheme(THEMES[id]));
+  function setTheme(t) {
+    if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme;
+    checkTheme(Object.keys(THEMES).find(id => THEMES[id] === t));
+    try { if (t) localStorage.setItem('pyram3d.theme', t); else localStorage.removeItem('pyram3d.theme'); } catch (e) { /* preference only */ }
+    themeBackground();
+  }
+  setTheme(document.documentElement.dataset.theme || '');
 
   drawLegend();
   try { const u = localStorage.getItem('pyram3d.unit'); if (UNITS[u]) setUnit(u); } catch (e) { /* default mm */ }
