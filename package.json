@@ -1,0 +1,16 @@
+{
+  "name": "pyram3ds",
+  "private": true,
+  "description": "Pyram3D documentation pack and browser prototype, published as a static site.",
+  "scripts": {
+    "build": "node scripts/build-site.mjs",
+    "test": "node prototype/test-core.js",
+    "preview": "node scripts/build-site.mjs && node scripts/serve-site.mjs"
+  },
+  "devDependencies": {
+    "marked": "^18.4.0"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
