@@ -281,9 +281,9 @@
       vol += (P[o] * (P[o + 4] * P[o + 8] - P[o + 5] * P[o + 7]) - P[o + 1] * (P[o + 3] * P[o + 8] - P[o + 5] * P[o + 6])
         + P[o + 2] * (P[o + 3] * P[o + 7] - P[o + 4] * P[o + 6])) / 6;
     }
-    // closed and consistently wound: every directed edge occurs once and its reverse once
-    for (const [id, cnt] of edges) {
-      if (cnt !== 1) return 'closed';
+    // closed and consistently wound: every directed edge's reverse occurs exactly once. That also rules
+    // out an edge occurring twice, because the check made from its reverse then fails.
+    for (const id of edges.keys()) {
       const a = Math.floor(id / nv), b = id % nv;
       if (edges.get(b * nv + a) !== 1) return 'closed';
     }
