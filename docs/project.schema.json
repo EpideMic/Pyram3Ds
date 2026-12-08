@@ -218,6 +218,38 @@
       "type": "number",
       "minimum": 0,
       "maximum": 0.98
+    },
+    "print": {
+      "description": "How the model is printed. Optional; if absent, one plate. For loose pieces, plateThicknessMm is not used and batch names the cells in this STL (end exclusive), so a sidecar can reproduce its STL.",
+      "type": "object",
+      "properties": {
+        "mode": {
+          "enum": ["plate", "pieces"]
+        },
+        "bedMm": {
+          "type": "number",
+          "minimum": 50,
+          "maximum": 1000
+        },
+        "gapMm": {
+          "type": "number",
+          "minimum": 0.4,
+          "maximum": 10
+        },
+        "batch": {
+          "type": "object",
+          "properties": {
+            "columnStart": { "type": "integer", "minimum": 0 },
+            "rowStart": { "type": "integer", "minimum": 0 },
+            "columnEnd": { "type": "integer", "minimum": 1 },
+            "rowEnd": { "type": "integer", "minimum": 1 }
+          },
+          "required": ["columnStart", "rowStart", "columnEnd", "rowEnd"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["mode"],
+      "additionalProperties": false
     }
   },
   "required": [

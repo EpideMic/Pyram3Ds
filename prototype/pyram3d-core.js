@@ -19,7 +19,22 @@
     return [H % 360, S, L];
   }
 
-  // ---------- apex (GE-06 to GE-09, GE-12, GE-13) ----------
+  /* Display colour per footprint: linear RGB (from sample) -> encoded sRGB and [H,S,L] (GE-05). */
+  function colours(linear) {
+    const n = linear.length / 3, enc = new Float64Array(linear.length), hslv = new Array(n);
+    for (let i = 0; i < n; i++) {
+      for (let k = 0; k < 3; k++) enc[3 * i + k] = encode(linear[3 * i + k]);
+      hslv[i] = hsl(enc[3 * i], enc[3 * i + 1], enc[3 * i + 2]);
+    }
+    return { enc, hsl: hslv };
+  }
+
+  // ---------- footprints and apex (GE-06 to GE-09, GE-12, GE-13) ----------
+  const PRESETS = { triangle: 'TRI_RGB_V1', square: 'QUAD_RYCB_V1' };
+  const MAX_GRID = 500; // columns and rows each
+  const partsPerCell = shape => shape === 'square' ? 1 : 2;
+  // footprint k of a cell, in GE-17 order
+  const partName = (shape, k) => shape === 'square' ? 'square' : (k === 0 ? 'A' : 'B');
   function baseVertices(shape, part, p) {
     if (shape === 'square') return [[0, p], [p, p], [p, 0], [0, 0]];
     return part === 'A' ? [[0, 0], [p, 0], [0, p]] : [[p, p], [0, p], [p, 0]];
@@ -43,7 +58,32 @@
 
   // ---------- crop and grid (UX-12, UX-13, GE-11) ----------
   function deriveRows(columns, rw, rh) {
-    return Math.min(500, Math.max(1, Math.floor((columns * rh) / rw + 0.5)));
+    return Math.min(MAX_GRID, Math.max(1, Math.floor((columns * rh) / rw + 0.5)));
+  }
+  /* Output size (UX-17, UX-18): width, height and cell size are three views of one pitch. The anchor
+     ('width', 'height' or 'pitch') is the one the user set last and decides the pitch. Rows follow the
+     picture when locked, follow heightTargetMm when unlocked and that is set, else come from g.rows.
+     Inputs already checked by the caller are numbers, the rest NaN. Returns {rows, pitch, error}, where
+     error is null or {id: 'width'|'height', code: 'positive'|'pitchRange'|'rowsRange', ...details}. */
+  function resolveGrid(g) {
+    const { columns, anchor, anchorMm, heightTargetMm } = g, fromHeight = !g.locked && heightTargetMm !== null;
+    let rows = g.locked ? (Number.isFinite(columns) ? deriveRows(columns, g.imgW, g.imgH) : NaN) : fromHeight ? NaN : g.rows;
+    let pitch = NaN, error = null;
+    if (anchor === 'pitch') pitch = g.pitch;
+    else {
+      const along = anchor === 'width' ? columns : rows, each = anchorMm / along;
+      if (!Number.isFinite(along)) { /* grid not known yet */ }
+      else if (!(anchorMm > 0)) error = { id: anchor, code: 'positive' };
+      else if (each < g.pitchMin || each > g.pitchMax) error = { id: anchor, code: 'pitchRange', along, each };
+      else pitch = each;
+    }
+    if (fromHeight && Number.isFinite(pitch)) {
+      const n = Math.round(heightTargetMm / pitch);
+      if (!(heightTargetMm > 0)) error = { id: 'height', code: 'positive' };
+      else if (n < 1 || n > MAX_GRID) error = { id: 'height', code: 'rowsRange', n };
+      else rows = n;
+    }
+    return { rows, pitch, error };
   }
   function effectiveCrop(req, columns, rows) {
     let width, height;
@@ -73,7 +113,7 @@
      footprint in GE-17 order (Float64Array, 3 per footprint). */
   function sample(img, crop, columns, rows, shape, bgSrgb) {
     const su = crop.width / columns, sv = crop.height / rows, W = img.width, Hh = img.height, data = img.data;
-    const bg = bgSrgb.map(decode), per = shape === 'square' ? 1 : 2;
+    const bg = bgSrgb.map(decode), per = partsPerCell(shape);
     const out = new Float64Array(columns * rows * per * 3);
     const a = [0, 0, 0], b = [0, 0, 0];
     for (let r = 0; r < rows; r++) {
@@ -123,31 +163,39 @@
     return true;
   }
 
-  /* hslOf(index) -> [H,S,L] for footprint index in GE-17 order. Returns positions (Float32Array, 9 per
-     triangle), apex XY problems and counts. */
-  function buildMesh(s, columns, rows, hslOf) {
-    const p = s.pitch, t = s.plate, per = s.shape === 'square' ? 1 : 2;
-    const top = (per === 1 ? 4 : 6) * columns * rows, tris = top + 4 * (columns + rows) + 2 * columns * rows;
+  // writer for positions (Float32Array, 9 per triangle)
+  function triangleWriter(tris) {
     const pos = new Float32Array(tris * 9);
-    let n = 0, apexMarginOk = true;
-    const tri = (a, b, c) => { pos.set(a, n); pos.set(b, n + 3); pos.set(c, n + 6); n += 9; };
-    for (let r = 0; r < rows; r++) for (let c = 0; c < columns; c++) {
-      const x = c * p, y = r * p;
-      for (let k = 0; k < per; k++) {
-        const part = per === 1 ? 'square' : (k === 0 ? 'A' : 'B');
-        const [H, S, L] = hslOf((r * columns + c) * per + k);
-        const ap = apexLocal(H, S, L, s.shape, part, s);
-        const P = [x + ap[0], y + ap[1], t + ap[2]];
-        const V = baseVertices(s.shape, part, p).map(v => [x + v[0], y + v[1], t]);
-        if (!apexInside(V, P, per === 2 ? 1 : -1)) apexMarginOk = false;
-        if (per === 1) {
-          const [A, B, C, D] = V;
-          tri(A, P, B); tri(B, P, C); tri(C, P, D); tri(A, D, P);
-        } else {
-          const [A, B, C] = V;
-          tri(A, B, P); tri(B, C, P); tri(A, P, C);
-        }
-      }
+    let n = 0;
+    return { pos, tri: (a, b, c) => { pos.set(a, n); pos.set(b, n + 3); pos.set(c, n + 6); n += 9; } };
+  }
+  /* One pyramid on footprint `part` with its origin at (x, y) and its base at z0, faces in GE-17 order.
+     withBase closes it with its own base face (loose pieces). Returns false when the apex misses GE-21. */
+  function emitPyramid(tri, s, part, x, y, z0, [H, S, L], withBase) {
+    const ap = apexLocal(H, S, L, s.shape, part, s);
+    const P = [x + ap[0], y + ap[1], z0 + ap[2]];
+    const V = baseVertices(s.shape, part, s.pitch).map(v => [x + v[0], y + v[1], z0]);
+    if (V.length === 4) {
+      const [A, B, C, D] = V;
+      tri(A, P, B); tri(B, P, C); tri(C, P, D); tri(A, D, P);
+      if (withBase) { tri(A, B, C); tri(A, C, D); }
+    } else {
+      const [A, B, C] = V;
+      tri(A, B, P); tri(B, C, P); tri(A, P, C);
+      if (withBase) tri(A, C, B);
+    }
+    return apexInside(V, P, V.length === 3 ? 1 : -1);
+  }
+
+  /* hslOf(index) -> [H,S,L] for footprint index in GE-17 order. Returns positions, triangle count and
+     whether every apex keeps its GE-21 margin. */
+  function buildMesh(s, columns, rows, hslOf) {
+    const p = s.pitch, t = s.plate, per = partsPerCell(s.shape);
+    const top = (per === 1 ? 4 : 6) * columns * rows, tris = top + 4 * (columns + rows) + 2 * columns * rows;
+    const { pos, tri } = triangleWriter(tris);
+    let apexMarginOk = true;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < columns; c++) for (let k = 0; k < per; k++) {
+      if (!emitPyramid(tri, s, partName(s.shape, k), c * p, r * p, t, hslOf((r * columns + c) * per + k), false)) apexMarginOk = false;
     }
     const W = columns * p, Hm = rows * p, ring = [];
     for (let c = 0; c < columns; c++) ring.push([c * p, 0]);
@@ -178,32 +226,14 @@
   }
   function buildPieces(s, columns, rows, hslOf, gap, range) {
     const { c0, r0, c1, r1 } = range || { c0: 0, r0: 0, c1: columns, r1: rows };
-    const p = s.pitch, per = s.shape === 'square' ? 1 : 2, { step, shiftB } = piecesLayout(s, gap);
-    const tris = (per === 1 ? 6 : 8) * (c1 - c0) * (r1 - r0);
-    const pos = new Float32Array(tris * 9), ps = Object.assign({}, s, { plate: 0 });
-    let n = 0, apexMarginOk = true;
-    const tri = (a, b, c) => { pos.set(a, n); pos.set(b, n + 3); pos.set(c, n + 6); n += 9; };
-    for (let r = r0; r < r1; r++) for (let c = c0; c < c1; c++) {
-      for (let k = 0; k < per; k++) {
-        const part = per === 1 ? 'square' : (k === 0 ? 'A' : 'B');
-        const x = (c - c0) * step + (k ? shiftB : 0), y = (r - r0) * step + (k ? shiftB : 0);
-        const [H, S, L] = hslOf((r * columns + c) * per + k);
-        const ap = apexLocal(H, S, L, s.shape, part, ps);
-        const P = [x + ap[0], y + ap[1], ap[2]];
-        const V = baseVertices(s.shape, part, p).map(v => [x + v[0], y + v[1], 0]);
-        if (!apexInside(V, P, per === 2 ? 1 : -1)) apexMarginOk = false;
-        if (per === 1) {
-          const [A, B, C, D] = V;
-          tri(A, P, B); tri(B, P, C); tri(C, P, D); tri(A, D, P);
-          tri(A, B, C); tri(A, C, D);
-        } else {
-          const [A, B, C] = V;
-          tri(A, B, P); tri(B, C, P); tri(A, P, C);
-          tri(A, C, B);
-        }
-      }
+    const per = partsPerCell(s.shape), { step, shiftB } = piecesLayout(s, gap);
+    const { pos, tri } = triangleWriter((per === 1 ? 6 : 8) * (c1 - c0) * (r1 - r0));
+    let apexMarginOk = true;
+    for (let r = r0; r < r1; r++) for (let c = c0; c < c1; c++) for (let k = 0; k < per; k++) {
+      const shift = k ? shiftB : 0, x = (c - c0) * step + shift, y = (r - r0) * step + shift;
+      if (!emitPyramid(tri, s, partName(s.shape, k), x, y, 0, hslOf((r * columns + c) * per + k), true)) apexMarginOk = false;
     }
-    return { positions: pos, triangles: tris, apexMarginOk };
+    return { positions: pos, triangles: pos.length / 9, apexMarginOk };
   }
 
   /* Splits columns x rows into near-equal blocks whose spaced layout fits a bed x bed mm square. Returns
@@ -223,28 +253,39 @@
   }
 
   /* GE-15 checks on float32 vertices. Returns null when valid, or the name of the failed check. */
+  // unnormalised normal (cross product of two edges) of the triangle starting at P[o]
+  function faceNormal(P, o) {
+    const ux = P[o + 3] - P[o], uy = P[o + 4] - P[o + 1], uz = P[o + 5] - P[o + 2];
+    const wx = P[o + 6] - P[o], wy = P[o + 7] - P[o + 1], wz = P[o + 8] - P[o + 2];
+    return [uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx];
+  }
   function validate(mesh) {
     if (!mesh.apexMarginOk) return 'apex-inside';
-    const P = mesh.positions, edges = new Map();
-    const key = i => P[i] + ',' + P[i + 1] + ',' + P[i + 2];
+    const P = mesh.positions, ids = new Map(), corner = new Uint32Array(3 * mesh.triangles);
+    // each distinct vertex gets a small integer, so edges are numeric keys rather than long strings
+    for (let v = 0; v < corner.length; v++) {
+      const k = P[3 * v] + ',' + P[3 * v + 1] + ',' + P[3 * v + 2];
+      let id = ids.get(k);
+      if (id === undefined) ids.set(k, id = ids.size);
+      corner[v] = id;
+    }
+    const nv = ids.size, edges = new Map();
     let vol = 0;
     for (let f = 0; f < mesh.triangles; f++) {
-      const o = f * 9, k = [key(o), key(o + 3), key(o + 6)];
+      const o = f * 9;
       for (let e = 0; e < 3; e++) {
-        const id = k[e] + '|' + k[(e + 1) % 3];
+        const id = corner[3 * f + e] * nv + corner[3 * f + (e + 1) % 3];
         edges.set(id, (edges.get(id) || 0) + 1);
       }
-      const ux = P[o + 3] - P[o], uy = P[o + 4] - P[o + 1], uz = P[o + 5] - P[o + 2];
-      const wx = P[o + 6] - P[o], wy = P[o + 7] - P[o + 1], wz = P[o + 8] - P[o + 2];
-      const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx;
-      if (Math.hypot(nx, ny, nz) / 2 < 1e-8) return 'degenerate';
+      if (Math.hypot(...faceNormal(P, o)) / 2 < 1e-8) return 'degenerate';
       vol += (P[o] * (P[o + 4] * P[o + 8] - P[o + 5] * P[o + 7]) - P[o + 1] * (P[o + 3] * P[o + 8] - P[o + 5] * P[o + 6])
         + P[o + 2] * (P[o + 3] * P[o + 7] - P[o + 4] * P[o + 6])) / 6;
     }
+    // closed and consistently wound: every directed edge occurs once and its reverse once
     for (const [id, cnt] of edges) {
       if (cnt !== 1) return 'closed';
-      const [a, b] = id.split('|');
-      if (edges.get(b + '|' + a) !== 1) return 'closed';
+      const a = Math.floor(id / nv), b = id % nv;
+      if (edges.get(b * nv + a) !== 1) return 'closed';
     }
     return vol > 0 ? null : 'volume';
   }
@@ -257,10 +298,7 @@
     dv.setUint32(80, mesh.triangles, true);
     for (let f = 0; f < mesh.triangles; f++) {
       const o = f * 9, q = 84 + 50 * f;
-      const ux = P[o + 3] - P[o], uy = P[o + 4] - P[o + 1], uz = P[o + 5] - P[o + 2];
-      const wx = P[o + 6] - P[o], wy = P[o + 7] - P[o + 1], wz = P[o + 8] - P[o + 2];
-      const n = [uy * wz - uz * wy, uz * wx - ux * wz, ux * wy - uy * wx];
-      const L = Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+      const n = faceNormal(P, o), L = Math.sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]) || 1;
       for (let k = 0; k < 3; k++) dv.setFloat32(q + 4 * k, n[k] / L, true);
       for (let k = 0; k < 9; k++) dv.setFloat32(q + 12 + 4 * k, P[o + k], true);
       dv.setUint16(q + 48, 0, true);
@@ -274,6 +312,7 @@
     return { min: lo, max: hi };
   }
 
-  const api = { decode, encode, LUT8, hsl, apexLocal, baseVertices, deriveRows, effectiveCrop, sample, buildMesh, buildPieces, pieceBatches, validate, stl, bounds };
+  const api = { PRESETS, MAX_GRID, decode, encode, LUT8, hsl, colours, partsPerCell, partName, apexLocal, baseVertices, deriveRows, resolveGrid,
+    effectiveCrop, sample, buildMesh, buildPieces, pieceBatches, validate, stl, bounds };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Pyram3D = api;
 })(typeof self !== 'undefined' ? self : this);
