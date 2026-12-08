@@ -280,7 +280,9 @@ def outputs():
 if __name__=='__main__':
     files=outputs()
     if '--check' in sys.argv:
-        bad=[k for k,v in files.items() if not (HERE/k).exists() or (HERE/k).read_bytes()!=v]
+        # CSV line endings depend on the checkout (git core.autocrlf), so they are not compared
+        same=lambda k,v:(HERE/k).read_bytes().replace(b'\r\n',b'\n')==v.replace(b'\r\n',b'\n') if k.endswith('.csv') else (HERE/k).read_bytes()==v
+        bad=[k for k,v in files.items() if not (HERE/k).exists() or not same(k,v)]
         print('MISMATCH: '+', '.join(bad) if bad else f'all {len(files)} fixture files match')
         sys.exit(1 if bad else 0)
     (HERE/'golden').mkdir(exist_ok=True)
