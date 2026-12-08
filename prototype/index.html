@@ -7,7 +7,8 @@
 <title>Pyram3D · Prototype</title>
 <style>
   /* Visual language shared with CoD3s: navy panels, amber accent, uppercase amber section heads.
-     Theme: data-theme="light" or "dark" on <html>; neither follows the system setting. */
+     Theme: data-theme="light" or "dark" on <html> overrides the system setting; without it the system setting applies.
+     The dark values are repeated: one copy for the system setting, one for the override. */
   :root {
     --bg: #eef1f5; --panel: #ffffff; --panel-2: #f5f7fa; --line: #d6dce5; --text: #161b22; --muted: #566173;
     --accent: #9a5800; --accent-fill: #f5a524; --on-accent: #1b1405; --error: #c0262d; --warn: #8a5a00;
@@ -111,7 +112,6 @@
   .lock[aria-pressed=false] { border-color: var(--field); color: var(--muted); }
   .lock[aria-pressed=false] .shackle { transform: translate(3px, -1.5px); }
   button.jump { border: 0; padding: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
-  #exportSummary button { border: 0; padding: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
   .stats { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; font-size: 13px; margin: 0; }
   .stats dt { color: var(--muted); }
   .stats dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
@@ -186,8 +186,8 @@
 
     <details class="section">
       <summary><h2>Detail</h2></summary>
-      <div class="row"><label for="columns">Columns</label><input id="columns" type="number" min="1" max="500" step="1" value="48"><span class="unit"></span></div>
-      <div class="row"><label for="rows">Rows</label><input id="rows" type="number" min="1" max="500" step="1" value="32"><span class="unit"></span></div>
+      <div class="row"><label for="columns">Columns</label><input id="columns" type="number" value="48"><span class="unit"></span></div>
+      <div class="row"><label for="rows">Rows</label><input id="rows" type="number" value="32"><span class="unit"></span></div>
       <p class="cap" id="rowsNote" role="status"></p>
     </details>
 
@@ -209,18 +209,18 @@
           </svg>
         </button>
       </div>
-      <div class="row"><label for="pitch">Cell size</label><input id="pitch" type="number" min="1" max="200" step="0.01" value="3"><span class="unit">mm</span></div>
+      <div class="row"><label for="pitch">Cell size</label><input id="pitch" type="number" value="3"><span class="unit">mm</span></div>
       <p class="cap" id="anchorNote">The width stays the same when columns, rows or the crop change.</p>
     </details>
 
     <details class="section">
       <summary><h2>Relief</h2></summary>
-      <div class="row"><label for="hMin">Lowest tip</label><input id="hMin" type="number" min="0.2" max="400" step="0.01" value="0.8"><span class="unit">mm</span></div>
-      <div class="row"><label for="hMax">Tallest tip</label><input id="hMax" type="number" min="0.2" max="400" step="0.01" value="4"><span class="unit">mm</span></div>
+      <div class="row"><label for="hMin">Lowest tip</label><input id="hMin" type="number" value="0.8"><span class="unit">mm</span></div>
+      <div class="row"><label for="hMax">Tallest tip</label><input id="hMax" type="number" value="4"><span class="unit">mm</span></div>
       <svg id="profile" class="profile" viewBox="0 0 270 124" role="img" aria-label="Side view of the lowest and tallest tip to scale"></svg>
       <label class="check"><input id="reliefScale" type="checkbox" checked> Scale heights with output size</label>
       <p class="cap" id="reliefMm"></p>
-      <div class="row"><label for="alpha">Tip displacement</label><input id="alpha" type="number" min="0" max="98" step="1" value="95"><span class="unit">%</span></div>
+      <div class="row"><label for="alpha">Tip displacement</label><input id="alpha" type="number" value="95"><span class="unit">%</span></div>
       <label class="check"><input id="invert" type="checkbox" checked> Invert brightness (dark is tall)</label>
     </details>
 
@@ -233,9 +233,9 @@
       </div>
       <p class="cap" id="plateNote">One solid plate with all pyramids on it. At most 1 m per side.</p>
       <p class="cap" id="piecesNote" hidden>Every pyramid is a loose piece without a plate, to glue onto a wall or board. Pieces keep their picture position and orientation; batches that fit the bed are exported top left first.</p>
-      <div class="row" id="plateOpts"><label for="plate">Plate thickness</label><input id="plate" type="number" min="0.8" max="10" step="0.1" value="1.2"><span class="unit">mm</span></div>
-      <div class="row" id="gapOpts" hidden><label for="pieceGap">Gap between pieces</label><input id="pieceGap" type="number" min="0.4" max="10" step="0.1" value="1"><span class="unit">mm</span></div>
-      <div class="row"><label for="bed">Printer bed</label><input id="bed" type="number" min="50" max="1000" step="1" value="220"><span class="unit">mm</span></div>
+      <div class="row" id="plateOpts"><label for="plate">Plate thickness</label><input id="plate" type="number" value="1.2"><span class="unit">mm</span></div>
+      <div class="row" id="gapOpts" hidden><label for="pieceGap">Gap between pieces</label><input id="pieceGap" type="number" value="1"><span class="unit">mm</span></div>
+      <div class="row"><label for="bed">Printer bed</label><input id="bed" type="number" value="220"><span class="unit">mm</span></div>
     </details>
 
     <details class="section" open>
@@ -266,9 +266,9 @@
       <button id="lightBtn" type="button" aria-expanded="false" aria-controls="lightPanel">Light</button>
     </div>
     <div id="lightPanel" class="popover" role="group" aria-label="Light, preview only" hidden>
-      <div class="row"><label for="az">Azimuth</label><input id="az" type="number" min="0" max="345" step="15" value="315"><span class="unit">°</span></div>
-      <div class="row"><label for="el">Elevation</label><input id="el" type="number" min="10" max="90" step="5" value="45"><span class="unit">°</span></div>
-      <div class="row"><label for="li">Intensity</label><input id="li" type="number" min="0" max="100" step="5" value="80"><span class="unit">%</span></div>
+      <div class="row"><label for="az">Azimuth</label><input id="az" type="number" value="315"><span class="unit">°</span></div>
+      <div class="row"><label for="el">Elevation</label><input id="el" type="number" value="45"><span class="unit">°</span></div>
+      <div class="row"><label for="li">Intensity</label><input id="li" type="number" value="80"><span class="unit">%</span></div>
       <p class="cap">Preview only. Light is not exported.</p>
     </div>
     <div id="staleBadge" hidden>Preview not updated. Fix the marked settings to refresh it.</div>
