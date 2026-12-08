@@ -2,6 +2,8 @@
 (function () {
   'use strict';
   const P = window.Pyram3D, $ = id => document.getElementById(id);
+  // open a collapsed section before moving focus into it
+  const focusField = id => { const d = $(id).closest('details.section'); if (d) d.open = true; $(id).focus(); };
   const VERSION = '0.1.0-prototype', LIMIT = 100000, MAX_PLATE = 1000, MIN_TIP = 0.2;
   // output size is entered in a display unit; geometry, cell size and printer values stay in mm
   const UNITS = { mm: 1, cm: 10 };
@@ -352,7 +354,7 @@
     box.append(`Fix ${ids.length === 1 ? 'this' : `these ${ids.length}`} to export: `);
     ids.forEach((id, i) => {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = $(id).labels[0].textContent;
-      b.onclick = () => $(id).focus();
+      b.onclick = () => focusField(id);
       box.append(...(i ? [', ', b] : [b]));
     });
   }
@@ -437,7 +439,7 @@
     if (out.length) summary.append(`⚠ ${out.length === 1 ? '1 warning' : out.length + ' warnings'}: `);
     out.forEach((w, i) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'jump';
-      b.textContent = $(w.id).labels[0].textContent; b.title = w.msg; b.onclick = () => $(w.id).focus();
+      b.textContent = $(w.id).labels[0].textContent; b.title = w.msg; b.onclick = () => focusField(w.id);
       summary.append(...(i ? [', ', b] : [b]));
     });
     $('warnings').replaceChildren(...(out.length ? [summary] : []));
