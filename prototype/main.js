@@ -2,6 +2,8 @@
 (function () {
   'use strict';
   const P = window.Pyram3D, $ = id => document.getElementById(id);
+  // open a collapsed section before moving focus into it
+  const focusField = id => { const d = $(id).closest('details.section'); if (d) d.open = true; $(id).focus(); };
   const VERSION = '0.1.0-prototype', LIMIT = 100000, MAX_PLATE = 1000, MIN_TIP = 0.2, PREVIEW_W = 560;
   const MAX_FILE_MIB = 25, MAX_PIXELS = 16000000, MAX_SIDE = 16384;
   // output size is entered in a display unit; geometry, cell size and printer values stay in mm
@@ -382,11 +384,11 @@
     if (!ids.length) return;
     box.append(`Fix ${ids.length === 1 ? 'this' : `these ${ids.length}`} to export: `, ...jumpList(ids.map(id => ({ id }))));
   }
-  // comma-separated buttons named after each field's label; a click moves focus to the field
+  // comma-separated buttons named after each field's label; a click opens its section and focuses the field
   function jumpList(items) {
     return items.flatMap(({ id, title }, i) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'jump';
-      b.textContent = $(id).labels[0].textContent; if (title) b.title = title; b.onclick = () => $(id).focus();
+      b.textContent = $(id).labels[0].textContent; if (title) b.title = title; b.onclick = () => focusField(id);
       return i ? [', ', b] : [b];
     });
   }
