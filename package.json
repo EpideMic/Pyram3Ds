@@ -1,14 +1,29 @@
 {
   "name": "pyram3ds",
+  "version": "0.1.0",
   "private": true,
-  "description": "Pyram3D documentation pack and browser prototype, published as a static site.",
+  "type": "module",
+  "description": "Pyram3D: turn a picture into a 3D-printable relief of colour-coded pyramids. Web app plus its documentation pack.",
   "scripts": {
-    "build": "node scripts/build-site.mjs",
-    "test": "node prototype/test-core.js",
-    "preview": "node scripts/build-site.mjs && node scripts/serve-site.mjs"
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && node scripts/build-site.mjs",
+    "preview": "vite preview --port 4173 --strictPort",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
   },
   "devDependencies": {
-    "marked": "^18.4.0"
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
+    "@types/three": "^0.187.0",
+    "marked": "^18.4.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
   },
   "engines": {
     "node": ">=22"
