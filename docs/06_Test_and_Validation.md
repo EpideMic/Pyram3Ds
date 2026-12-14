@@ -1,7 +1,7 @@
 # Pyram3D Validation Plan
-Version 1.4 • 2 November 2026 • Quality and engineering • Status: draft for review
+Version 1.5 • 8 December 2026 • Quality and engineering • Status: draft for review
 
-Test IDs (T-xx) are referenced by backlog items in document 05. **Auto** tests run in CI on Windows and macOS for every pull request; **Nightly** tests run on the reference machines; **Manual** tests follow the procedure given and record evidence. Values marked proposed are confirmed through decisions D-12 and D-13 before they are used as pass criteria.
+Test IDs (T-xx) are referenced by backlog items in document 05. **Auto** tests run in CI for every pull request: core and fixture tests under Node with Vitest, browser tests with Playwright in Chromium, and the cross-browser parts in Chromium, Firefox and WebKit; **Nightly** tests run on the reference machine (TA-14); **Manual** tests follow the procedure given and record evidence. Values marked proposed are confirmed through decisions D-12 and D-13 before they are used as pass criteria.
 
 ## Fixtures and golden files
 
@@ -17,7 +17,7 @@ generate_reference.py, run with `--check`, verifies reference_colours.csv, refer
 
 **T-04 Field validation (Auto, UI).** Each control in the document 02 table: minimum, maximum, one step beyond each, non-numeric input and locale decimal separator; entered values are stored snapped to their step and derived values are not (UX-17); E-FLD-001 to E-FLD-006, E-GRID-004 and E-GRID-005 shown below the field with catalogue wording; the summary above Export names each invalid field in panel order and moves focus to it (UX-09).
 
-**T-05 Image decoding (Auto).** Every image asset gives its expected result. For successful decodes, each listed probe pixel matches expected sRGB values from LittleCMS 2 (relative colorimetric with black point compensation, version pinned in the test project) within 1/255 per channel. Expected error and warning codes match exactly.
+**T-05 Image decoding (Auto).** Every image asset gives its expected result. For successful decodes, each listed probe pixel matches the expected sRGB values: exactly for PNG, and within 1/255 per channel for JPEG against libjpeg-turbo (version pinned in the test project). The decoded pixels are identical in Chromium, Firefox and WebKit. Expected error and warning codes match exactly, including E-IMG-006 for every non-sRGB profile, gAMA or cHRM.
 
 **T-06 Sampling and staging (Auto).** Every row of reference_sampling.csv within 1e-9 (linear). Equal black and white areas give encoded 0.735357. Triangle halves differ when their source areas differ. An instrumented counter shows that changing only heights, inversion, plate, pitch or alpha does not run the Sample stage (TA-01).
 
@@ -25,7 +25,7 @@ generate_reference.py, run with `--check`, verifies reference_colours.csv, refer
 
 **T-08 Geometry (Auto).** One cell, 1 × 500, 500 × 1, 316 × 316 squares and 500 × 100 triangle cells, alpha 0 and 0.98, equal heights. Counts match GE-16; bounds match; one connected component; each directed edge has exactly one opposite; positive volume; no face below 1e-8 mm²; GE-21 checks pass; a full triangle-triangle intersection test finds none.
 
-**T-09 Determinism (Auto).** Same build, same platform: two exports of each golden project are byte-identical and match golden/*.stl from byte 80. Cross-platform: CI compares Windows and macOS outputs of the golden corpus and of the 316 × 316 case; identical triangle count and order, coordinates within 0.001 mm.
+**T-09 Determinism (Auto).** Same build, same platform: two exports of each golden project are byte-identical and match golden/*.stl from byte 80. Cross-platform: the golden corpus and the 316 × 316 case are exported in Chromium, Firefox and WebKit; identical triangle count and order, coordinates within 0.001 mm. The GE-04 decode tables are constants in the source, and a test checks them against the formula.
 
 **T-10 STL format (Auto).** Header length 80, not starting with "solid", truncation of a long version; little-endian triangle count equals the number of facets; every normal has length 1 within 1e-6 and points the same way as the winding.
 
@@ -33,33 +33,33 @@ generate_reference.py, run with `--check`, verifies reference_colours.csv, refer
 
 **T-12 Persistence (Auto).** Save and reopen: source bytes, digest, settings including requestedCrop and rowsFollowCrop, and mesh bytes are identical; mapping version and preset IDs are preserved. Loading order (TA-08): a 2.0 file gives E-PRJ-002; an unknown mapping gives E-PRJ-004; a 1.1 file with an unknown field opens and shows W-PRJ-001 on save; schema and semantic failures give E-PRJ-001; digest mismatch gives E-PRJ-003.
 
-**T-13 Failure safety (Auto).** Through the core's injectable file-system layer, fail every step of save, recovery write and the TA-09 export sequence, and also simulate a full disk and a read-only folder. Pass: the end state is either all old files or all new files; no temporary or .bak files remain; E-IO-001 is shown.
+**T-13 Failure safety (Auto).** Inject a failure into each step of save, recovery write and the TA-09 export: building the ZIP, serialising the STL, validating the sidecar, starting the download, and writing the recovery copy, including a full browser storage quota. Pass: no download is offered after a failure; the open project, its undo history and its recovery copy are unchanged; E-IO-001 is shown. A successful export ZIP contains exactly the STL and its sidecar.
 
 **T-14 Sidecar (Auto).** Every sidecar validates against export-settings.schema.json; sourceSha256, meshSha256, counts and bounds match the STL and source.
 
-**T-15 Interaction and concurrency (Auto).** Switch shape and inversion during generation; undo during a rebuild; save and export during generation; a recovery write racing a save; a file changed by another program before save. Pass: only the current revision reaches preview or export; file operations do not interleave; external changes prompt before overwrite; camera and light never alter mesh bytes; the progress indicator appears only for rebuilds over 300 ms.
+**T-15 Interaction and concurrency (Auto).** Switch shape and inversion during generation; undo during a rebuild; save and export during generation; a recovery write racing a save. Pass: only the current revision reaches preview or export; file operations do not interleave; the page accepts input within 100 ms while the worker generates; camera and light never alter mesh bytes; the progress indicator appears only for rebuilds over 300 ms.
 
-**T-16 Undo and recovery (Auto).** 51 changes drop the oldest; undo and redo restore every setting; a recovery copy appears within 60 s of a change; it is deleted after save or discard; killing the process and restarting offers recovery; a corrupt recovery file is reported and kept aside; discard and overwrite confirmations appear.
+**T-16 Undo and recovery (Auto).** 51 changes drop the oldest; undo and redo restore every setting; a recovery copy appears within 60 s of a change; it is deleted after save or discard; closing the tab, or ending the browser process, and opening the page again offers recovery; a corrupt recovery file is reported and kept aside; discard and overwrite confirmations appear.
 
 **T-17 Warnings (Auto).** Each W-PRN rule triggers exactly at its threshold, not one step below, appears in full below its field and as a field link in the warnings count (UX-10), and never blocks export. With a decimal-comma locale, the information panel, captions and side view show the same separator as the fields (UX controls).
 
-**T-18 Accessibility (Auto and Manual).** Auto: Accessibility Insights for Windows and the macOS Accessibility Inspector audit report no failures. Manual: complete import to export using only the keyboard, including orbiting the preview, then repeat with Narrator and VoiceOver on the platform versions under test. Criteria: WCAG 2.2 success criteria 1.3.1, 1.4.1, 1.4.3, 1.4.11, 2.1.1, 2.1.2, 2.4.3, 2.4.7, 2.5.8, 3.3.1, 3.3.2 and 4.1.2.
+**T-18 Accessibility (Auto and Manual).** Auto: axe-core, run through Playwright on every panel state of T-27, reports no WCAG 2.2 A or AA violations. Manual: complete import to export using only the keyboard, including orbiting the preview, then repeat with NVDA in Chrome or Firefox on Windows and VoiceOver in Safari on macOS. Criteria: WCAG 2.2 success criteria 1.3.1, 1.4.1, 1.4.3, 1.4.10, 1.4.11, 2.1.1, 2.1.2, 2.4.3, 2.4.7, 2.5.8, 3.3.1, 3.3.2 and 4.1.2.
 
-**T-19 Performance (Nightly).** On the reference machines: 48 × 32 triangle, 160 × 160 square, 316 × 316 square and 500 × 100 triangle grids. Measure preview rebuild, export, input latency during rebuild, preview frame rate while orbiting, peak memory and cold start as defined in NF-02 and NF-03; median of 5 runs after one warm-up. Results are kept to show trends.
+**T-19 Performance (Nightly).** On the reference machine (TA-14): 48 × 32 triangle, 160 × 160 square, 316 × 316 square and 500 × 100 triangle grids. Measure preview rebuild, export, input latency during rebuild, preview frame rate while orbiting, peak JavaScript heap and start time as defined in NF-02 and NF-03; median of 5 runs after one warm-up. Results are kept to show trends.
 
 **T-20 Physical sample (Manual).** Swatch stage (B-1): a 20 × 20 mm hue wheel and grey ramp per shape. Release stage (B-5): two 60 × 40 mm prints per shape at the defaults on the reference printer and material. Record nozzle, layer height, slicer profile and orientation. Proposed pass criteria: XY dimensions within ±0.3 mm; plate warp at most 0.5 mm; no detached pyramids; at most 1 % of tips broken or missing; photos under two light directions archived.
 
-**T-21 Installation (Manual).** Install, start, upgrade from the previous build and uninstall on each supported platform with signed installers. Pass: no security warnings other than the platform's standard first-launch prompt; no files left after uninstall except user data.
+**T-21 Browser support (Manual).** Before each release, in the current Firefox and Safari (CI covers Chromium for Chrome and Edge): import the sRGB PNG and JPEG assets, set the size, preview, save, reopen and export; the exported G3 project matches golden from byte 80. Repeat on the previous major version of each supported browser. Load the page on one phone and one tablet and record any issue; they are best effort and do not block release (NF-01).
 
 **T-22 First-time users (Manual).** Five participants who have not seen the application follow document 07 from import to exported STL. Pass: at least four finish within 20 minutes without help; every issue is logged with a severity; no S1 or S2 usability issue remains open.
 
-**T-23 Privacy (Manual).** Run the full workflow including a forced crash while an OS firewall log and a packet capture record traffic. Pass: with update checks off, no connections from the application's processes; with update checks on, only the documented update host is contacted.
+**T-23 Privacy (Auto and Manual).** Auto: Playwright records every request during the full workflow, including save, reopen, export and a forced error. Pass: every request goes to the application's own origin and none happens after the page has loaded. Manual: repeat with the network panel of Firefox and Safari before each release.
 
 **T-24 Orientation and mirroring (Auto).** An asymmetric marker image (a red square top left, an arrow pointing right) with every EXIF orientation 1–8. The red square's footprints lie at the model's top left seen from +Z in the mesh and in the golden-format STL.
 
 **T-25 Parser robustness (Auto and Nightly).** Auto: every adversarial asset is rejected with the expected code and no crash. Nightly: coverage-guided fuzzing of the ZIP, JSON, PNG, JPEG, ICC and EXIF readers, at least 4 CPU-hours per parser per week, seeded with the asset set. Pass: no crash, hang over 10 s or memory above 2 GiB; findings are filed as S1.
 
-**T-26 Logging and crash reports (Auto).** Logs rotate at 5 × 5 MiB; a forced crash writes a report; neither contains full paths or pixel data.
+**T-26 Diagnostics (Auto).** The operation record keeps at most 200 entries; Copy diagnostics puts the application version, browser, operating system, record and settings on the clipboard; neither the record nor the copied text contains file paths or pixel data; a forced unexpected error is shown in the page with its code.
 
 **T-27 UI behaviour and defaults (Auto, UI).** Import shows the TA-12 defaults; the workflow, layout elements and diagnostic-view label of UX-01 to UX-03 are present; the legend tooltip opens on hover and on keyboard focus, stays open after a click, closes on Escape and on a click elsewhere, sets aria-expanded accordingly, switches with the shape and shows both triangle halves (UX-06); invert changes only heights (UX-04); preview controls including keyboard, the visible key hint and the light popover (UX-05); the panel arrangement at window widths of 1400, 1200 and 800 px (UX-02); geometry, cell size, plate and bed are shown in mm, output size in the display unit, and all text is English (PR-09).
 
@@ -73,7 +73,7 @@ generate_reference.py, run with `--check`, verifies reference_colours.csv, refer
 
 Kept under `tests/assets`, each with an expected-result entry (probe pixels or error code).
 
-**Images.** sRGB PNG 8-bit and 16-bit; 16-bit PNG with alpha; greyscale PNG; palette PNG with and without tRNS; interlaced PNG; PNG with alpha including fully transparent areas; APNG; PNG with a Display P3 iCCP profile; PNG with a corrupt iCCP profile; PNG with gAMA only; JPEG with each EXIF orientation 1–8; JPEG with EXIF orientation and an Adobe RGB profile; progressive JPEG; CMYK, YCCK, 12-bit and arithmetic-coded JPEG; JPEG with a corrupt profile; truncated PNG and JPEG; a text file named .png; a PNG named .jpg; 1 × 1, 16384 × 1, 4000 × 4000 and 4000 × 4001 pixel images; a file exactly 25 MiB and one 1 byte larger; the asymmetric marker image; the diagonal two-colour chart; a hue wheel; a greyscale ramp.
+**Images.** sRGB PNG 8-bit and 16-bit; 16-bit PNG with alpha; greyscale PNG; palette PNG with and without tRNS; interlaced PNG; PNG with alpha including fully transparent areas; APNG; PNG with an sRGB iCCP profile, version 2 and version 4; PNG with a Display P3 iCCP profile; PNG with a corrupt iCCP profile; PNG with gAMA 45455 only; PNG with gAMA 100000 only; JPEG with each EXIF orientation 1–8; JPEG with EXIF orientation and an Adobe RGB profile; JPEG with an embedded sRGB profile; progressive JPEG; CMYK, YCCK, 12-bit and arithmetic-coded JPEG; JPEG with a corrupt profile; truncated PNG and JPEG; a text file named .png; a PNG named .jpg; 1 × 1, 16384 × 1, 4000 × 4000 and 4000 × 4001 pixel images; a file exactly 25 MiB and one 1 byte larger; the asymmetric marker image; the diagonal two-colour chart; a hue wheel; a greyscale ramp.
 
 **Projects.** Valid 1.0 project; 1.0 project without requestedCrop; 1.0 project without sizeAnchor or scaleWithSize; 1.1 project with an unknown field; 2.0 project; unknown mapping ID; schema failure; each semantic failure; digest mismatch; encrypted, ZIP64 and symbolic-link entries; traversal, absolute and drive-letter paths; duplicate and case-variant names; local and central header mismatch; CRC error; a ZIP bomb expanding beyond the TA-13 limits; project.json over 1 MiB, with duplicate keys, NaN and deep nesting; source.png declaring 100000 × 100000 pixels; oversized ancillary chunks.
 
@@ -85,7 +85,7 @@ Reference slicers: PrusaSlicer and Bambu Studio, exact versions pinned in D-11 a
 
 | Level | Definition | Examples |
 |---|---|---|
-| S1 Critical | Data loss, unsafe file handling, or wrong output that passes validation | Mirrored or wrongly mapped model; corrupt project after save; parser crash on crafted file; network traffic with updates off |
+| S1 Critical | Data loss, unsafe file handling, or wrong output that passes validation | Mirrored or wrongly mapped model; corrupt project after save; parser crash on crafted file; network traffic after the page has loaded |
 | S2 Major | A requirement fails with no reasonable workaround | Export blocked for a valid project; wrong error code; accessibility blocker; performance target missed by more than 50 % |
 | S3 Minor | A requirement fails but a workaround exists | Performance target missed by up to 50 %; confusing message |
 | S4 Cosmetic | No effect on function | Alignment, spelling |
@@ -96,7 +96,7 @@ No open S1 or S2 defects. Each open S3 has a written waiver from the product own
 
 ## Release evidence
 
-Record automated results, slicer checks, sample findings with photos, platform smoke tests, timings and peak memory, fuzzing hours and findings, open defects with waivers, and known limitations. generate_reference.py checks mapping, sampling and mesh invariants for small reference cases only; it does not validate the application.
+Record automated results, slicer checks, sample findings with photos, browser checks (T-21), timings and peak memory, fuzzing hours and findings, open defects with waivers, and known limitations. generate_reference.py checks mapping, sampling and mesh invariants for small reference cases only; it does not validate the application.
 
 ## Traceability
 

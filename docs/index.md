@@ -1,7 +1,7 @@
 
 # Pyram3D
 
-Documentation pack (version 1.4) and browser prototype for turning a picture into a printable relief of colour-coded pyramids.
+Documentation pack (version 1.5) and browser prototype for turning a picture into a printable relief of colour-coded pyramids.
 
 **[Open the prototype →](../prototype/)** — runs in the browser; Three.js loads from cdn.jsdelivr.net, so an internet connection is needed. See the [prototype notes](../prototype/README.md) for what it covers.
 

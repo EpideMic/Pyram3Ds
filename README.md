@@ -1,6 +1,6 @@
 # Pyram3D documentation pack
 
-Version 1.4 — lean edition — 2 November 2026. All documents are in English. Markdown is the source of truth; Word versions can be exported from it when needed.
+Version 1.5 — web edition — 8 December 2026. All documents are in English. Markdown is the source of truth; Word versions can be exported from it when needed.
 
 1. Product requirements (PR-xx, NF-xx)
 2. Interaction specification (UX-xx, control table)
@@ -16,9 +16,17 @@ Triangle mapping is RGB; square mapping is red yellow cyan blue. Brightness inve
 
 Developer extras in docs/: project.schema.json, export-settings.schema.json, example.project.json, generate_reference.py and its fixtures: reference_colours.csv (33 core cases), reference_extended.csv (edge hues and parameter variants), reference_sampling.csv (exact area sampling) and golden/ (four reference STL meshes with index.csv). Run `python generate_reference.py` to regenerate the fixtures or `python generate_reference.py --check` to verify them. The script is a reference for document 03, checked against hand-derived values; it is not the application. The example is settings only, not an openable project: its illustrative digest must be replaced and source.png supplied.
 
-Defaults, platforms, performance targets, print tolerances and runtime limits are proposals; see the decision log in document 08. The application, benchmarks and physical print validation have not been completed. This pack covers the pyramid concept, not the separate shadow sculpture project.
+Pyram3D is a web application (decisions D-04, D-07, D-08, D-10 and D-20). Defaults, performance targets, print tolerances and runtime limits are proposals; see the decision log in document 08. The application, benchmarks and physical print validation have not been completed. This pack covers the pyramid concept, not the separate shadow sculpture project.
 
 ## Change log
+
+**1.5 (8 December 2026).** Pyram3D becomes a web application.
+- Platforms are the current and previous Chrome, Edge, Firefox and Safari on desktop; phones and tablets are best effort (NF-01, D-04). The stack is TypeScript, Vite, three.js from npm, Vitest and Playwright, as in CoD3s (D-07, TA-02). Static hosting on GitHub Pages; no installer, signing or update checks (D-10, D-15 superseded).
+- Images are decoded in JavaScript so every browser gets the same pixels, and only sRGB input is accepted; other profiles give the new E-IMG-006 (TA-07, D-08). JavaScript meets GE-22 without compiler settings; decode tables ship as constants.
+- Export is one ZIP holding the STL and its settings file, replacing the atomic file pair (TA-09, NF-06). Save and export are downloads; the recovery copy lives in the browser (UX-08).
+- Log files, crash reports and the Help menu are replaced by in-page errors and a Copy diagnostics button (TA-11). Privacy now means no requests after the page has loaded and no third-party hosts (NF-05).
+- Memory and start time are measured in the browser on one reference laptop with Chrome (NF-03, TA-14). Accessibility follows WCAG 2.2 AA for web content (NF-04).
+- Tests: CI runs on Linux with Chromium, plus Firefox and WebKit for decoding and determinism (T-05, T-09); axe-core replaces the platform accessibility tools (T-18); T-21 becomes a browser check, T-23 and T-26 are rewritten for the browser; new image assets for sRGB and non-sRGB profiles. Decision D-20 records the desktop-to-web replacements.
 
 **1.4 (2 November 2026).** Output size and UX review.
 - Output size is set by width, height or cell size; the value edited last stays fixed when the grid changes (UX-17). Width and height can be shown in mm or cm with two decimals; geometry and files stay in millimetres. A lock between width and height replaces the "Rows follow crop" checkbox; opened, the height sets the rows (UX-14).
