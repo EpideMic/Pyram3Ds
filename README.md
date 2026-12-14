@@ -81,6 +81,7 @@ npm run dev
 
 ```
 src/core/   deterministic core, no DOM: colour, geometry, grid, sample, mesh, stl, zip
+src/app/    settings.ts: the settings panel without the DOM (limits, checks, output size, derived values)
 src/ui/     viewer.ts (three.js preview), draw.ts (2D views), exporter.ts (STL and sidecar)
 src/main.ts UI wiring
 tests/      unit (Vitest) and e2e (Playwright) suites, fixtures
