@@ -1,32 +1,46 @@
 # Pyram3D Engineering Handbook
-Version 1.5 • 8 December 2026 • Development team • Status: draft for review
+Version 1.6 • 14 December 2026 • Development team • Status: draft for review
 
-The stack is TypeScript, Vite, three.js, Vitest and Playwright, the same as the sister project CoD3s (D-07, document 08).
+How Pyram3D is developed, tested and released. The stack is TypeScript, Vite, three.js, Vitest and Playwright, the same as the sister project CoD3s (D-07, document 08). Where a practice is planned but not yet in place, this handbook says so.
 
 ## Working practices
 
-**Repository.** One repository for the application, its tests and these documents. Layout: `src/core/` (deterministic processing; no DOM or three.js, so it runs under Node and in a Web Worker), `src/persistence/` (project files, export ZIP, recovery storage), `src/ui/` (panels and three.js preview), `src/main.ts` (wiring), `tests/unit/` (Vitest, including the fixture and golden checks), `tests/e2e/` (Playwright), `tests/assets/` (images and projects), `tools/` (benchmarks, fuzzing harnesses), `docs/` (documents, schemas, generate_reference.py and its fixtures, kept together so `--check` runs in place).
+**Repository.** One repository for the application, its tests and these documents.
 
-**Setup.** The root README must let a new developer build, test and run the application with at most three documented commands (`npm install`, `npm run dev`, `npm test`) on Windows, macOS or Linux with Node 22 or later. Dependency versions are pinned by package-lock.json.
+| Path | Contents |
+|---|---|
+| `src/core/` | Deterministic processing: colour, geometry, grid, sampling, mesh, STL and ZIP. No DOM or three.js, so it runs under Node and, later, in a Web Worker |
+| `src/app/` | `settings.ts`: the settings panel as pure logic (field limits, checks, output size, derived values), tested without a browser |
+| `src/ui/` | three.js preview (`viewer.ts`), 2D views (`draw.ts`) and export (`exporter.ts`) |
+| `src/main.ts` | Wiring between the page and the modules above; it reads and writes the page and holds no geometry or settings rules |
+| `tests/unit/` | Vitest, including the fixture and golden checks |
+| `tests/e2e/` | Playwright browser tests |
+| `tests/fixtures/` | Images used by the tests; grows into the asset set of document 06 |
+| `scripts/` | `build-site.mjs`, which renders the documents into the site |
+| `docs/` | Documents, schemas, generate_reference.py and its fixtures, kept together so `--check` runs in place |
 
-**Branching and review.** Short-lived branches from main; changes reach main through pull requests with at least one approving review and passing CI. Main is always releasable. Commit messages state what changed and why.
+Planned: `src/persistence/` (project files, recovery storage) with save and open, and `tools/` (benchmarks, fuzzing harnesses) with the nightly tests.
 
-**Continuous integration.** On every pull request, on Linux: type check, lint and format check, build, `generate_reference.py --check`, schema validation of example files, every test marked Auto in document 06 (Vitest; Playwright in Chromium; the cross-browser parts of T-05 and T-09 in Chromium, Firefox and WebKit), the error-catalogue coverage check (T-29) and a dependency licence scan. Each push to main deploys the built site to GitHub Pages. Nightly on the reference machine: T-19 performance with stored results for trend comparison, and T-25 fuzzing.
+**Setup.** A new developer builds, tests and runs the application with three commands (`npm install`, `npm run dev`, `npm test`) on Windows, macOS or Linux with Node 22 or later; the README lists them. Dependency versions are pinned by package-lock.json. Python 3 is needed only for `generate_reference.py`.
 
-**Coding standards.** TypeScript in strict mode; ESLint and Prettier with zero warnings. Core geometry uses double precision and no global state; the GE-04 decode tables are constants in the source (TA-02, GE-22). Save, export, download and recovery storage go through an injectable layer so T-13 can inject failures. Public functions in the core have tests. Reference requirement and test IDs in test names where practical.
+**Branching and review.** Short-lived branches from main; changes reach main through pull requests with passing CI and, once there is more than one contributor, at least one approving review. Main is always releasable. Commit messages state what changed and why.
 
-**Documentation.** A change that alters behaviour updates the affected document in the same pull request, increases its version and adds a line to the change log in README.md. Document 03 changes need engineering lead approval and a new mapping ID if output geometry changes.
+**Continuous integration.** On every pull request and push to main, on Linux (`.github/workflows/ci.yml`): type check, the Vitest suites, `generate_reference.py --check`, and the Playwright suite in Chromium against a fresh build. Each push to main that passes deploys the built site to GitHub Pages. Planned additions, per document 06: lint and format check, schema validation of the example files, the cross-browser parts of T-05 and T-09 in Firefox and WebKit, axe-core, the error-catalogue coverage check (T-29) and a dependency licence scan; nightly on the reference machine, T-19 performance with stored results for trend comparison, and T-25 fuzzing.
+
+**Coding standards.** TypeScript in strict mode. Core geometry uses double precision and no global state; the GE-04 decode tables are constants in the source (TA-02, GE-22). Rules about settings live in `src/app/`, not in the page wiring, so they can be tested without a browser. Limits are defined once and shared by fields, checks and tests (T-28). Public functions in the core have tests. Reference requirement and test IDs in test names where practical. Planned: ESLint and Prettier with zero warnings, and an injectable layer for save, export, download and recovery storage so T-13 can inject failures.
+
+**Documentation.** A change that alters behaviour updates the affected document in the same pull request, increases its version and adds a line to the change log in README.md. Document 03 changes need engineering lead approval and a new mapping ID if output geometry changes. The status lines in document 05 and the overview in README.md are kept in step with what the application actually does.
 
 ## Release
 
-**Versioning.** Semantic versioning (major.minor.patch). The application version appears in the STL header and sidecar.
+**Versioning.** Semantic versioning (major.minor.patch); the current application version is 0.1.0. The version appears in the STL header and sidecar.
 
-**Deployment.** `npm run build` produces static files with relative paths, so the site works at any path. CI deploys main to GitHub Pages; no installer, signing or update check (D-10). The page carries a Content-Security-Policy that allows scripts, styles, fonts and connections only from its own origin (NF-05).
+**Deployment.** `npm run build` type-checks, builds the application with relative paths, so the site works at any path, and renders the documents next to it. CI deploys main to GitHub Pages; there is no installer, signing or update check (D-10). Planned: a Content-Security-Policy that allows scripts, styles, fonts and connections only from the site's own origin (NF-05); until then, T-23 checks in CI that no other host is contacted.
 
-**Licensing.** Record every third-party dependency and its licence in a generated notices file published with the site. Copyleft dependencies require product owner approval before use. Application licence per D-14.
+**Licensing.** The application and documents are licensed under PolyForm Noncommercial 1.0.0 (D-14, LICENSE). Every third-party dependency and its licence is recorded; today the only bundled dependency is three.js (MIT), named in README.md. A generated notices file published with the site is planned. Copyleft dependencies require product owner approval before use.
 
 **Release checklist.** All tests green; manual tests T-11, T-18 (manual part) and T-20 to T-23 recorded; document 06 release evidence complete and its exit criteria met; known limitations listed; user guide matches the build.
 
 ## Support
 
-**Diagnostics.** Users copy diagnostics with the Copy diagnostics button (TA-11). Bug reports include that text and, if the user agrees, the project file.
+**Diagnostics.** Once Copy diagnostics exists (TA-11), bug reports include its text and, if the user agrees, the project file. Until then, a report should name the browser and its version, the settings used and, if possible, the exported settings file, which records every setting of the export.

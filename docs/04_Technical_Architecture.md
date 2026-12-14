@@ -1,7 +1,7 @@
 # Pyram3D Technical Architecture
-Version 1.5 • 8 December 2026 • Development team • Status: draft for review
+Version 1.6 • 14 December 2026 • Development team • Status: draft for review
 
-TA-xx IDs are referenced by documents 05 and 06. Engineering practices are in document 09; decisions are logged in document 08.
+This document describes how Pyram3D is built: its pipeline, file contracts, limits and errors. TA-xx IDs are referenced by documents 05 and 06. Engineering practices are in document 09; decisions are logged in document 08. Where the application does not yet implement a section (for example the JavaScript decoders of TA-07 or the Web Worker of TA-03), document 05 says so.
 
 ## Decisions and contracts
 
@@ -40,15 +40,15 @@ Changing only heights or inversion must not resample. Changing the output size c
 
 The same pixel, size and chunk limits apply to imported images. Decoders run with these limits enforced before allocation.
 
-**TA-09 Export.** Binary STL per GE-17 and GE-18, in millimetres, and the sidecar `<name>.settings.json`, which validates against export-settings.schema.json. Both are built completely in memory from the validated mesh snapshot, then offered as one download, `<name>.zip`, containing exactly `<name>.stl` and `<name>.settings.json`, so the two can never be separated or mismatched. If any step fails before the download starts, nothing is offered and E-IO-001 is shown. STL alone does not retain mapping semantics.
+**TA-09 Export.** Binary STL per GE-17 and GE-18, in millimetres, and the sidecar `<name>.settings.json`, which validates against export-settings.schema.json. Both are built completely in memory from the validated mesh snapshot, then offered as one download, `<name>.zip`, containing exactly `<name>.stl` and `<name>.settings.json`, so the two can never be separated or mismatched. Loose pieces (GE-23) are exported as one ZIP, `<name>_pieces.zip`, holding one STL and one sidecar per batch, named `<name>_pieces_r<row>c<column>` with the batch row counted from the top and the batch column from the left, both from 1; a single batch is named `<name>_pieces`. Each sidecar records the print mode, bed, gap and the batch's cell range (project.schema.json, `print`), so it reproduces its own STL. Every batch is validated before any download starts. If any step fails before the download starts, nothing is offered and E-IO-001 is shown. STL alone does not retain mapping semantics.
 
-**TA-10 Printability warnings.** Proposed rules, to be calibrated with physical samples: W-PRN-001 when plate width or height exceeds the printer bed (Printer section, stored as a per-browser preference, default 220 × 220 mm); W-PRN-002 when hMax > 1.5 × pitch, that is a tallest tip above 1.5 × the cell size; W-PRN-003 when pitch < 2 mm and tip displacement > 90 %. Warnings never block export.
+**TA-10 Printability warnings.** Proposed rules, to be calibrated with physical samples: W-PRN-001 when plate width or height exceeds the printer bed (Printer section, stored as a per-browser preference, default 220 × 220 mm); W-PRN-002 when hMax > 1.5 × pitch, that is a tallest tip above 1.5 × the cell size; W-PRN-003 when pitch < 2 mm and tip displacement > 90 %; W-PRN-004 in loose-pieces mode when hMin < 1 mm, because such pieces are hard to handle and glue. W-PRN-001 applies to plate mode only, since loose pieces are already split into bed-sized batches. Warnings never block export.
 
 **TA-11 Diagnostics.** No log files, crash reports, telemetry or uploads. The page keeps an in-memory record of its last 200 operations with timings, error codes and settings, without file paths or image content. Unexpected errors are shown in the page with their code. A Copy diagnostics button in the Technical section of the information panel (UX-02) copies the application version, the browser and operating system as the browser reports them, the record and the current settings to the clipboard, for the user to paste into a support request.
 
-**TA-12 Proposed defaults.** Triangle RGB; inversion on; output width 144 mm as the size anchor, giving pitch 3 mm at 48 columns; display unit mm; plate 1.2 mm; tip heights 0.8 to 4 mm, scaling with the output size; alpha 0.95; background white; 48 columns on import; rows follow crop; printer bed 220 mm. Validate against physical samples before release.
+**TA-12 Proposed defaults.** Triangle RGB; inversion on; output width 144 mm as the size anchor, giving pitch 3 mm at 48 columns; display unit mm; plate 1.2 mm; tip heights 0.8 to 4 mm, scaling with the output size; alpha 0.95; background white; 48 columns on import; rows follow crop; print as plate; gap between pieces 1 mm; printer bed 220 mm. Validate against physical samples before release.
 
-**TA-13 Limits.** Input file <=25 MiB; <=16 000 000 pixels; each axis <=16384. Imported images and stored source.png share the pixel and axis limits; the 25 MiB file limit applies to imported files only. project.json <=1 MiB; source.png <=160 MiB. Grid axes 1 to 500; <=100000 pyramids (so triangle mode allows at most 50000 cells); plate width and height <=1000 mm. Pitch 1 to 200 mm; plate 0.8 to 10 mm; tip heights 0.2 to 400 mm; alpha 0 to 0.98; printer bed 50 to 1000 mm. The same limits are checked when saving. Schema and runtime must agree. These limits require benchmark review.
+**TA-13 Limits.** Input file <=25 MiB; <=16 000 000 pixels; each axis <=16384. Imported images and stored source.png share the pixel and axis limits; the 25 MiB file limit applies to imported files only. project.json <=1 MiB; source.png <=160 MiB. Grid axes 1 to 500; <=100000 pyramids (so triangle mode allows at most 50000 cells); plate width and height <=1000 mm in plate mode (loose pieces have no plate limit). Pitch 1 to 200 mm; plate 0.8 to 10 mm; gap between pieces 0.4 to 10 mm; tip heights 0.2 to 400 mm; alpha 0 to 0.98; printer bed 50 to 1000 mm. The same limits are checked when saving. Schema and runtime must agree. These limits require benchmark review.
 
 **TA-14 Reference machine.** For NF-02 and NF-03: one laptop with a 4-core x64 CPU, 8 GiB RAM and an integrated GPU, running Windows 11 and the current stable Chrome; the exact browser version is recorded with each result. Results in the other supported browsers are recorded for comparison but are not pass criteria.
 
@@ -72,9 +72,10 @@ Messages are user-facing wording; product confirms them (document 05). Placehold
 | E-FLD-006 | Scaled tallest tip above 400 mm (UX-18) | With {pitch} mm cells the tallest tip scales to {height} mm, but the maximum is 400 mm. Lower the tallest tip or the cell size. |
 | E-GRID-001 | Effective crop smaller than 1 × 1 source pixel | The crop area is too small. Draw a larger crop. |
 | E-GRID-002 | Pyramid limit exceeded, including after a shape switch | This grid makes {count} pyramids. The limit is 100 000. Reduce columns or rows. |
-| E-GRID-003 | Plate wider or taller than 1000 mm | A plate can be at most 1000 mm (1 m) on each side. Make the output smaller. |
+| E-GRID-003 | Plate wider or taller than 1000 mm (plate mode) | A plate can be at most 1000 mm on each side. Make the output smaller, or print as Loose pieces. |
 | E-GRID-004 | Pitch derived from the anchored width or height outside 1–200 mm (UX-17) | With {count} {columns or rows} each cell would be {pitch} mm, but cells must be 1 to 200 mm. Enter {min} to {max} {unit}, or change the grid. |
 | E-GRID-005 | Unlinked height gives fewer than 1 or more than 500 rows (UX-14) | With {pitch} mm cells this height needs {count} rows, but rows must be 1 to 500. Enter {min} to {max} {unit}. |
+| E-GRID-006 | Loose pieces: one cell with its gap is larger than the printer bed | A single cell with its gap is larger than the printer bed. |
 | E-PRJ-001 | Archive, JSON, schema or semantic failure | This file is not a valid Pyram3D project. |
 | E-PRJ-002 | Newer major schema version | This project needs a newer version of Pyram3D ({version}). |
 | E-PRJ-003 | Source digest or dimensions mismatch | The project's image does not match its settings. The file may be damaged. |
@@ -88,6 +89,7 @@ Messages are user-facing wording; product confirms them (document 05). Placehold
 | W-PRN-001 | Larger than printer bed | The plate ({width} × {height} mm) is larger than your printer bed ({bed} × {bed} mm). |
 | W-PRN-002 | Tall tips | Tips taller than 1.5 × the cell size may break. Consider a lower tallest tip. |
 | W-PRN-003 | Fine, strongly displaced tips | Small cells with strong tip displacement may print poorly. |
+| W-PRN-004 | Loose pieces lower than 1 mm | Pieces lower than 1 mm are hard to pick up and glue. Consider a higher lowest tip. |
 
 E-MESH-001 indicates a defect; it is tested through a fault-injection hook in the core.
 

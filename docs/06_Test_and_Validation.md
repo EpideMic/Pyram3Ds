@@ -1,11 +1,21 @@
 # Pyram3D Validation Plan
-Version 1.5 • 8 December 2026 • Quality and engineering • Status: draft for review
+Version 1.6 • 14 December 2026 • Quality and engineering • Status: draft for review
 
-Test IDs (T-xx) are referenced by backlog items in document 05. **Auto** tests run in CI for every pull request: core and fixture tests under Node with Vitest, browser tests with Playwright in Chromium, and the cross-browser parts in Chromium, Firefox and WebKit; **Nightly** tests run on the reference machine (TA-14); **Manual** tests follow the procedure given and record evidence. Values marked proposed are confirmed through decisions D-12 and D-13 before they are used as pass criteria.
+This plan defines how Pyram3D is shown to work before a release. Test IDs (T-xx) are referenced by backlog items in document 05. **Auto** tests run in CI for every pull request: core and fixture tests under Node with Vitest, browser tests with Playwright in Chromium, and the cross-browser parts in Chromium, Firefox and WebKit; **Nightly** tests run on the reference machine (TA-14); **Manual** tests follow the procedure given and record evidence. Values marked proposed are confirmed through decisions D-12 and D-13 before they are used as pass criteria.
 
 ## Fixtures and golden files
 
 generate_reference.py, run with `--check`, verifies reference_colours.csv, reference_extended.csv, reference_sampling.csv and golden/ in CI. Expected values for the hand-derived cases in the script come from document 03 directly, not from the implementation. Golden STL files (G1 to G4) and golden/index.csv define face order, header and bounds. Header bytes differ by application version, so the application is compared from byte 80 onward, after setting its version to "0.0.0-reference" in test mode.
+
+## What runs today
+
+The plan below is the target. On every pull request and push to main, CI currently runs:
+- the type check;
+- the Vitest suites `tests/unit/core.test.ts` and `tests/unit/settings.test.ts`: every row of the reference CSVs (T-01, T-06), continuity and neutral tips, the decode table against its formula, crop and grid coupling (T-07, T-30), the four golden meshes byte for byte with validation and unit normals (T-08 to T-10), the grid limits 500 × 1 and 1 × 500, rejection of broken meshes (T-08), loose pieces (T-31), the ZIP writer, schema and runtime grid limits (T-28), and the settings logic: field limits, rounding, anchors, units, unlinking and scaled tip heights (T-04, T-30);
+- `generate_reference.py --check`;
+- Playwright in Chromium against a fresh build: defaults (T-27), export of a matching STL and settings file (T-14), image loading and rejection, output-size anchors (T-30), field errors and the export summary (T-04), the loose-pieces ZIP (T-31), shape and legend (T-27) and no requests to other hosts (T-23).
+
+Firefox and WebKit runs, axe-core, the error-catalogue coverage script, nightly tests and all manual tests are not yet in place. Fixtures live in `tests/fixtures/` until the asset set below is built.
 
 ## Tests
 
@@ -67,11 +77,13 @@ generate_reference.py, run with `--check`, verifies reference_colours.csv, refer
 
 **T-30 Output size and tip heights (Auto, UI).** For each anchor (width, height, pitch): changing columns, rows with width and height unlinked, the crop and the shape keeps the anchored value and recomputes the others (UX-17). Editing a field makes it the anchor and updates the note. A derived pitch of 0.99 and 200.01 mm gives E-GRID-004 at the anchored field; 1 and 200 mm pass. Width and height accept two decimals. The lock: closing it derives rows from the crop; opening it, or typing rows, unlinks; while unlinked a height sets rows = round(height / pitch), shows rows × pitch after leaving the field, and gives E-GRID-005 below 1 or above 500 rows; unlinking while height is the anchor moves the anchor to width (UX-14). Switching the display unit between mm and cm changes no stored setting and no mesh byte, and the anchored value round-trips without loss. With "Scale heights with output size" on, doubling the pitch doubles both heights in the mesh exactly and the fields show them rounded to 0.01 mm; editing a height and then changing the pitch keeps the edited proportion; a scaled lowest tip below 0.2 mm gives E-FLD-004 and a scaled tallest tip above 400 mm gives E-FLD-006. With it off, changing the pitch leaves the heights unchanged. The side view matches the current cell size, heights and plate, and its text alternative states them (UX-18). A project without sizeAnchor opens with pitch as anchor, and one without scaleWithSize opens with scaling off. Import keeps the anchor (UX-15).
 
+**T-31 Loose pieces (Auto, UI).** For both shapes and several gaps and bed sizes: every batch is a set of closed solids that passes the GE-15 and GE-21 checks; the batches together cover every cell exactly once; each batch fits the bed; each apex equals the plate apex moved by its cell's share of the gaps (GE-23); a bed that fits m cells per axis receives batches of at most m cells per axis, split near-equally. In the UI: switching to Loose pieces hides Plate thickness and shows Gap between pieces (UX-19); E-GRID-003 is not shown for a plate larger than 1000 mm; E-GRID-006 appears when one cell with its gap exceeds the bed; W-PRN-004 appears below 1 mm lowest tip; several batches export as `<name>_pieces.zip` with files named by batch row and column, each with a sidecar that records its batch.
+
 **T-29 Error catalogue coverage (Auto).** Every code in the document 04 catalogue is triggered by at least one test with the catalogue wording; E-MESH-001 is triggered through the fault-injection hook; a CI script fails if a catalogue code has no test.
 
 ## Test assets
 
-Kept under `tests/assets`, each with an expected-result entry (probe pixels or error code).
+Kept under `tests/fixtures`, each with an expected-result entry (probe pixels or error code).
 
 **Images.** sRGB PNG 8-bit and 16-bit; 16-bit PNG with alpha; greyscale PNG; palette PNG with and without tRNS; interlaced PNG; PNG with alpha including fully transparent areas; APNG; PNG with an sRGB iCCP profile, version 2 and version 4; PNG with a Display P3 iCCP profile; PNG with a corrupt iCCP profile; PNG with gAMA 45455 only; PNG with gAMA 100000 only; JPEG with each EXIF orientation 1–8; JPEG with EXIF orientation and an Adobe RGB profile; JPEG with an embedded sRGB profile; progressive JPEG; CMYK, YCCK, 12-bit and arithmetic-coded JPEG; JPEG with a corrupt profile; truncated PNG and JPEG; a text file named .png; a PNG named .jpg; 1 × 1, 16384 × 1, 4000 × 4000 and 4000 × 4001 pixel images; a file exactly 25 MiB and one 1 byte larger; the asymmetric marker image; the diagonal two-colour chart; a hue wheel; a greyscale ramp.
 
@@ -111,6 +123,7 @@ Record automated results, slicer checks, sample findings with photos, browser ch
 | PR-07 | T-16 | B-3 |
 | PR-08 | T-17 | B-3 |
 | PR-09 | T-27 | B-3 |
+| PR-10 | T-31 | B-3 |
 | NF-01 | T-21 | B-5 |
 | NF-02, NF-03 | T-19 | B-5 |
 | NF-04 | T-18 | B-5 |
@@ -129,6 +142,7 @@ Record automated results, slicer checks, sample findings with photos, browser ch
 | UX-12 to UX-15 | T-07 | B-3 |
 | UX-16 | T-04, T-29 | B-3 |
 | UX-17, UX-18 | T-30, T-04 | B-3 |
+| UX-19 | T-31 | B-3 |
 | GE-01 | T-01, T-03 | B-1 |
 | GE-02 to GE-04 | T-06 | B-2 |
 | GE-05 to GE-08 | T-01 | B-1 |
@@ -142,6 +156,7 @@ Record automated results, slicer checks, sample findings with photos, browser ch
 | GE-20 | T-12 | B-4 |
 | GE-21 | T-08 | B-1 |
 | GE-22 | T-09 | B-1 |
+| GE-23 | T-31 | B-3 |
 | TA-01 | T-06 | B-2 |
 | TA-02 | Decision review (D-07 to D-10), T-19 | B-0 |
 | TA-03 | T-15, T-16 | B-3 |
