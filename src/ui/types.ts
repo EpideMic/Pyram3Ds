@@ -1,31 +1,7 @@
-import type { CellRange, Hsl, Mesh, MeshSettings, Rect, Rgb, SizeAnchor } from '../core';
+import type { Hsl, Mesh, Rect } from '../core';
+import type { Settings } from '../app/settings';
 
-export type PrintMode = 'plate' | 'pieces';
-
-export interface FieldError {
-  id: string;
-  msg: string;
-}
-
-/** Everything one read of the settings panel produced. */
-export interface Settings {
-  errs: FieldError[];
-  columns: number;
-  rows: number;
-  count: number;
-  /** Effective crop; null while the grid is invalid. */
-  crop: Rect | null;
-  req: Rect;
-  mode: PrintMode;
-  gap: number;
-  bed: number;
-  rowsFollowCrop: boolean;
-  sizeAnchor: SizeAnchor;
-  scaleWithSize: boolean;
-  s: MeshSettings & { bg: Rgb };
-  /** Loose pieces only, set once the settings are valid. */
-  batches?: CellRange[];
-}
+export type { FieldError, PrintMode, Settings } from '../app/settings';
 
 /** One completed build. Export reads only this, never the live fields. */
 export interface Snapshot {

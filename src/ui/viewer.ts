@@ -29,7 +29,7 @@ export function createViewer(view: HTMLElement, light: () => Light): Viewer {
   camera.up.set(0, 0, 1);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
-  // three.js lights are physically based since r155: π keeps the brightness of the r128 prototype
+  // three.js lights are physically based since r155: π keeps the brightness the preview had with r128
   scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 0.35 * Math.PI));
   const sun = new THREE.DirectionalLight(0xffffff, 0.8 * Math.PI);
   scene.add(sun, sun.target);

@@ -43,4 +43,4 @@ All targets are proposed and must be confirmed by benchmarks on the reference ma
 
 ## Readiness
 
-User requirements are fixed above. HSL mapping, split triangle grid, file contract, defaults and NFR targets are proposed implementation decisions; the web platform is decided (D-04, D-07). Confirm browser versions and print parameters before release. Start development with a geometry prototype and small print samples.
+User requirements are fixed above. HSL mapping, split triangle grid, file contract, defaults and NFR targets are proposed implementation decisions; the web platform is decided (D-04, D-07). Confirm browser versions and print parameters before release. Start development with the geometry core and small print samples.

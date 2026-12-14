@@ -1,4 +1,4 @@
-/** The core against the docs fixtures and golden meshes (docs/06 T-01 to T-10). Ported from prototype/test-core.js. */
+/** The core against the docs fixtures and golden meshes (docs/06 T-01 to T-10). */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';

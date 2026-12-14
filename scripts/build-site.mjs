@@ -2,7 +2,6 @@
 // app at the site root.
 //  - every Markdown file (README, docs) is rendered to HTML
 //  - schemas, fixtures, the reference script and golden STL files are copied for download
-//  - prototype/ redirects to the app, so old links keep working
 // All links are relative, so the site works at / locally and at /Pyram3Ds/ on Pages.
 
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
@@ -108,20 +107,5 @@ for (const src of sources) {
 }
 
 cpSync(join(root, 'scripts', 'site.css'), join(out, 'style.css'));
-mkdirSync(join(out, 'prototype'), { recursive: true });
-writeFileSync(join(out, 'prototype', 'index.html'), `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>Pyram3D</title>
-  <meta http-equiv="refresh" content="0; url=../">
-  <link rel="canonical" href="../">
-  <script>location.replace("../" + location.search + location.hash);</script>
-</head>
-<body>
-  <p><a href="../">Open Pyram3D</a></p>
-</body>
-</html>
-`);
 
 console.log(`Built dist/: ${pages} pages rendered, ${files} files copied.`);

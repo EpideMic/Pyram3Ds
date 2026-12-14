@@ -61,7 +61,7 @@ Pyram3D is a web application (decisions D-04, D-07, D-08, D-10 and D-20). Defaul
 
 ## Application
 
-The application is a browser app built with TypeScript, Vite and three.js (decision D-07). It is still at prototype scope (backlog B-1): it implements the document 03 core for trying the concept and printing swatches.
+The application is a browser app built with TypeScript, Vite and three.js (decision D-07). So far it covers backlog B-1: the document 03 core, enough to try the concept and print swatches.
 
 ```powershell
 npm install
@@ -81,6 +81,7 @@ npm run dev
 
 ```
 src/core/   deterministic core, no DOM: colour, geometry, grid, sample, mesh, stl, zip
+src/app/    settings.ts: the settings panel without the DOM (limits, checks, output size, derived values)
 src/ui/     viewer.ts (three.js preview), draw.ts (2D views), exporter.ts (STL and sidecar)
 src/main.ts UI wiring
 tests/      unit (Vitest) and e2e (Playwright) suites, fixtures

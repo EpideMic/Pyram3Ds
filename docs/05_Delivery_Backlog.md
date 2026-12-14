@@ -5,9 +5,9 @@ Each requirement ID belongs to exactly one backlog item, and that item's accepta
 
 ## Build order and acceptance
 
-**B-0 Foundations.** Delivers TA-02 and document 09; records decisions D-07 to D-10 (document 08). Set up the repository, CI pipeline and coding standards on the decided web stack, porting the prototype core to TypeScript; produce wireframes for document 02; create the test assets (document 06). Acceptance: CI builds, runs the fixture check (`generate_reference.py --check`) and deploys the site; decisions are recorded; wireframes are reviewed by product; test assets are committed. Estimate: TBD.
+**B-0 Foundations.** Delivers TA-02 and document 09; records decisions D-07 to D-10 (document 08). Set up the repository, CI pipeline and coding standards on the decided web stack, porting the existing JavaScript core to TypeScript; produce wireframes for document 02; create the test assets (document 06). Acceptance: CI builds, runs the fixture check (`generate_reference.py --check`) and deploys the site; decisions are recorded; wireframes are reviewed by product; test assets are committed. Estimate: TBD.
 
-**B-1 Mapping and mesh core.** Delivers PR-01, PR-03, GE-01, GE-05 to GE-09, GE-12 to GE-17, GE-19, GE-21, GE-22. Implement the headless core from document 03 for given footprint colours, without image import. Run a prototype benchmark and print swatches. Acceptance: T-01 to T-03, T-08 and T-09 (same-platform part) pass; swatches printed and reviewed (T-20, swatch stage); benchmark results recorded for D-13. Estimate: TBD.
+**B-1 Mapping and mesh core.** Delivers PR-01, PR-03, GE-01, GE-05 to GE-09, GE-12 to GE-17, GE-19, GE-21, GE-22. Implement the headless core from document 03 for given footprint colours, without image import. Run a first benchmark and print swatches. Acceptance: T-01 to T-03, T-08 and T-09 (same-platform part) pass; swatches printed and reviewed (T-20, swatch stage); benchmark results recorded for D-13. Estimate: TBD.
 
 **B-2 Import and sampling.** Delivers PR-04, TA-01, TA-07, GE-02 to GE-04, GE-10, GE-11. Implement detection, JavaScript decoding, orientation, the sRGB check, canonical source, staged pipeline and exact area sampling. Acceptance: T-05, T-06, T-24 and T-25 (image parsers) pass. Estimate: TBD.
 

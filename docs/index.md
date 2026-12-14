@@ -1,7 +1,7 @@
 
 # Pyram3D
 
-Documentation pack (version 1.5) and browser prototype for turning a picture into a printable relief of colour-coded pyramids.
+Documentation pack (version 1.5) and browser application for turning a picture into a printable relief of colour-coded pyramids.
 
 **[Open Pyram3D →](../)** — runs in your browser; nothing is uploaded and nothing loads from other sites. See [the application notes](../README.md#application) for what it covers.
 
