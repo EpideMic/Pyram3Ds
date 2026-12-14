@@ -1,5 +1,5 @@
 # Pyram3D Colour and Geometry Specification
-Version 1.4 • 2 November 2026 • Geometry and test engineering • Status: draft for review
+Version 1.5 • 8 December 2026 • Geometry and test engineering • Status: draft for review
 
 This document is normative. "Must" marks a requirement; GE-xx IDs are referenced by document 06. generate_reference.py is an executable reference for GE-02 to GE-18.
 
