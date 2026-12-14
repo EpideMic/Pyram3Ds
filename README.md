@@ -1,24 +1,89 @@
-# Pyram3D documentation pack
+# Pyram3D
 
-Version 1.5 — web edition — 8 December 2026. All documents are in English. Markdown is the source of truth; Word versions can be exported from it when needed.
+Pyram3D turns a picture into a 3D-printable relief made of small pyramids, all printed in one colour. The colours of the picture are not lost: each pyramid leans its tip toward the hue of the area it stands on, and its height follows the brightness. Under a single light, the print still carries the picture.
 
-1. Product requirements (PR-xx, NF-xx)
-2. Interaction specification (UX-xx, control table)
-3. Colour and geometry specification (GE-xx) — normative formulas, coordinates and face table
-4. Technical architecture (TA-xx) — pipeline, contracts, loading order, limits and error catalogue
-5. Delivery backlog (B-x) — build order, acceptance, ownership and risks
-6. Validation plan (T-xx) — tests, assets, defect severity, exit criteria and traceability
-7. User guide
-8. Glossary and decision log (D-xx)
-9. Engineering handbook — repository, CI, standards and release
+It started from a simple question: can a print in one colour still hold the colours of an image? Pyram3D is my attempt at an answer, built carefully and in the open. It runs entirely in your browser; your images never leave your device.
 
-Triangle mapping is RGB; square mapping is red yellow cyan blue. Brightness inversion is independent of shape. All pyramids use the same material colour.
+**[Open Pyram3D](https://epidemic.github.io/Pyram3Ds/)** · [Read the documentation](docs/index.md) · [Support it on Ko-fi](https://ko-fi.com/T0Q82BXFGL)
 
-Developer extras in docs/: project.schema.json, export-settings.schema.json, example.project.json, generate_reference.py and its fixtures: reference_colours.csv (33 core cases), reference_extended.csv (edge hues and parameter variants), reference_sampling.csv (exact area sampling) and golden/ (four reference STL meshes with index.csv). Run `python generate_reference.py` to regenerate the fixtures or `python generate_reference.py --check` to verify them. The script is a reference for document 03, checked against hand-derived values; it is not the application. The example is settings only, not an openable project: its illustrative digest must be replaced and source.png supplied.
+## Where things stand
 
-Pyram3D is a web application (decisions D-04, D-07, D-08, D-10 and D-20). Defaults, performance targets, print tolerances and runtime limits are proposals; see the decision log in document 08. The application, benchmarks and physical print validation have not been completed. This pack covers the pyramid concept, not the separate shadow sculpture project.
+Version 0.1.0 of the application, documentation pack 1.6 (14 December 2026).
+
+The geometry core is complete and tested against the reference data in `docs/`. The application around it already covers most of the everyday workflow; some of the safety nets described in the specification are still to come.
+
+| Available now | Still to come |
+|---|---|
+| PNG and JPEG import, with a demo image on first load | Crop editor (today the whole image is used) |
+| Triangle and square mapping, with a legend | Save and open projects (`.pyram3d`) |
+| Columns and rows; output size by width, height or cell size, in mm or cm | Undo, redo and recovery of unsaved work |
+| Tip heights in mm with a to-scale side view, optionally scaling with the size | Pyram3D's own image decoders and the sRGB check (TA-07); the browser decodes images for now |
+| 3D preview with orbit, zoom, top view and adjustable light | One ZIP per export (TA-09); a plate currently downloads as two files |
+| Print as one plate, or as loose pieces split into bed-sized batches | Copy diagnostics, background builds in a Web Worker and cancellation |
+| Errors next to each field, a summary above Export, printability warnings | Firefox and WebKit in CI, lint, licence scan, performance benchmarks |
+| Binary STL export with a settings file, validated before download | Physical print validation of the defaults |
+
+The specification in `docs/` describes the complete product. Where the application differs, this table and the backlog (document 05) say so.
+
+## Running it locally
+
+You need Node 22 or later. Python 3 is only needed for the fixture check.
+
+```powershell
+npm install
+```
+```powershell
+npm run dev
+```
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Development server at http://localhost:5173 |
+| `npm test` | Core and settings tests (Vitest), including every row of the reference CSVs and the golden STL files byte for byte |
+| `npm run build` | Type check, build the app into `dist/` and render the documents next to it |
+| `npm run preview` | Serve `dist/` at http://localhost:4173 |
+| `npm run test:e2e` | Browser tests (Playwright) against a fresh build. Set `PW_CHANNEL=msedge` or `chrome` to use an installed browser, or run `npx playwright install chromium` once |
+| `python docs/generate_reference.py --check` | Confirm the fixtures still match the independent Python reference |
+
+```
+src/core/   deterministic core without DOM: colour, geometry, grid, sample, mesh, stl, zip
+src/app/    settings.ts: the settings panel as pure logic (limits, checks, output size, derived values)
+src/ui/     viewer.ts (three.js preview), draw.ts (2D views), exporter.ts (STL and settings file)
+src/main.ts wiring between the page and the modules above
+tests/      unit (Vitest) and e2e (Playwright) suites, with their fixtures
+docs/       the documentation pack, schemas, reference script and fixtures
+```
+
+Every push to `main` runs the checks and, when they pass, publishes the application and the rendered documents to GitHub Pages.
+
+## The documentation pack
+
+The documents are written in English, and Markdown is the source of truth.
+
+1. [Product requirements](docs/01_Product_Requirements.md): what Pyram3D must do (PR-xx, NF-xx)
+2. [Interaction specification](docs/02_UX_and_Interaction.md): how it behaves (UX-xx, control table)
+3. [Colour and geometry specification](docs/03_Colour_and_Geometry.md): the normative formulas, coordinates and face order (GE-xx)
+4. [Technical architecture](docs/04_Technical_Architecture.md): pipeline, file contracts, limits and error catalogue (TA-xx)
+5. [Delivery backlog](docs/05_Delivery_Backlog.md): build order, acceptance and current status (B-x)
+6. [Validation plan](docs/06_Test_and_Validation.md): tests, assets, exit criteria and traceability (T-xx)
+7. [User guide](docs/07_User_Guide.md): how to make your first print
+8. [Glossary and decision log](docs/08_Glossary_and_Decisions.md): terms and decisions (D-xx)
+9. [Engineering handbook](docs/09_Engineering_Handbook.md): repository, CI, standards and release
+
+A few facts hold everywhere: triangle mapping uses red, green and blue corners; square mapping uses red, yellow, cyan and blue. Inverting brightness is independent of the shape. Every pyramid has the same material colour.
+
+`docs/` also holds the developer extras: `project.schema.json`, `export-settings.schema.json`, `example.project.json` (settings only, not an openable project: its digest is illustrative and it has no `source.png`), and `generate_reference.py` with its fixtures: `reference_colours.csv` (33 core cases), `reference_extended.csv` (edge hues and parameter variants), `reference_sampling.csv` (exact area sampling) and `golden/` (four reference STL meshes with `index.csv`). Run `python docs/generate_reference.py` to regenerate the fixtures, or add `--check` to verify them. The script is an independent reference for document 03, checked against hand-derived values; it is not the application.
+
+Defaults, performance targets, print tolerances and runtime limits are proposals until confirmed; the decision log in document 08 tracks each one. This pack covers the pyramid relief only, not the separate shadow sculpture project.
 
 ## Change log
+
+**1.6 (14 December 2026).** Documentation brought in line with the application.
+- Loose pieces are now specified: print mode and gap (PR-10, UX-19), piece geometry and bed-sized batches (GE-23), export naming (TA-09), warning W-PRN-004 and error E-GRID-006, test T-31 and decision D-21. The 1000 mm plate limit applies to plates only.
+- The backlog records the status of each item, and the validation plan describes what CI runs today.
+- The engineering handbook matches the repository layout (`src/app/`, `tests/fixtures/`) and the current CI; the licence decision D-14 is recorded as PolyForm Noncommercial 1.0.0.
+- The user guide describes the application as it is today, with a short list of what is still to come.
+- README rewritten as an introduction to the project.
 
 **1.5 (8 December 2026).** Pyram3D becomes a web application.
 - Platforms are the current and previous Chrome, Edge, Firefox and Safari on desktop; phones and tablets are best effort (NF-01, D-04). The stack is TypeScript, Vite, three.js from npm, Vitest and Playwright, as in CoD3s (D-07, TA-02). Static hosting on GitHub Pages; no installer, signing or update checks (D-10, D-15 superseded).
@@ -59,52 +124,12 @@ Pyram3D is a web application (decisions D-04, D-07, D-08, D-10 and D-20). Defaul
 
 **1.1 (1 November 2026).** Lean edition.
 
-## Application
+## License and support
 
-The application is a browser app built with TypeScript, Vite and three.js (decision D-07). So far it covers backlog B-1: the document 03 core, enough to try the concept and print swatches.
+Pyram3D is **free for non-commercial use** under the [PolyForm Noncommercial License 1.0.0](LICENSE). Personal, hobby, educational, research and charitable use are all welcome. Using the code or documents in a commercial product or service is not allowed; if that is what you have in mind, please ask me first.
 
-```powershell
-npm install
-```
-```powershell
-npm run dev
-```
+**The models you make with Pyram3D are yours**, to print, gift or sell.
 
-| Script | Purpose |
-|--------|---------|
-| `npm run dev` | Dev server at http://localhost:5173 |
-| `npm test` | Core and fixture tests (Vitest): every row of the reference CSVs, and STL output byte for byte against docs/golden |
-| `npm run build` | Type check, build the app into `dist/` and add the rendered documents |
-| `npm run preview` | Serve `dist/` at http://localhost:4173 |
-| `npm run test:e2e` | Browser tests (Playwright) against a fresh build. Set `PW_CHANNEL=msedge` (or `chrome`) to use an installed browser, or run `npx playwright install chromium` once |
-| `python docs/generate_reference.py --check` | Fixtures still match the independent Python reference |
+Third-party parts keep their own licences: three.js (MIT) is bundled into the application.
 
-```
-src/core/   deterministic core, no DOM: colour, geometry, grid, sample, mesh, stl, zip
-src/app/    settings.ts: the settings panel without the DOM (limits, checks, output size, derived values)
-src/ui/     viewer.ts (three.js preview), draw.ts (2D views), exporter.ts (STL and sidecar)
-src/main.ts UI wiring
-tests/      unit (Vitest) and e2e (Playwright) suites, fixtures
-```
-
-Print as **Loose pieces** (not yet in the documents): every pyramid becomes a closed loose piece without a plate, for gluing onto a wall or board. Pieces keep their picture position and orientation, are separated by the gap, and are split into near-equal batches that fit the printer bed. Each batch is written as `<name>_pieces_r<row>c<column>.stl` (row from the top, column from the left) with its settings file; with more than one batch, all files come as one `<name>_pieces.zip`. The 1000 mm plate limit does not apply in this mode; the 100 000 pyramid limit does.
-
-**Output size** (document 02, UX-17 and UX-18): width, height and cell size are three linked fields for one value, the pitch. The one edited last stays fixed when columns, rows or the crop change, and the others are recomputed. A lock joins width and height; opened, the height sets the rows. Width and height are entered in mm or cm with up to two decimals (a per-browser preference); cell size, plate, gap and bed stay in mm. Cell size is 1–200 mm, so wall-sized pictures are possible with Loose pieces. Tip heights are in mm with a to-scale side view; with "Scale heights with output size" on, they keep their proportion to the cell size when the output is scaled.
-
-**Look and theme**: the same visual language as CoD3s, the sister project: navy panels, amber accent, amber uppercase section headings, brand block with logo, and view buttons at the top right. The light theme follows the operating system's setting; the theme picker in the settings footer is hidden for now.
-
-Not implemented yet: crop editor (the full image is the requested crop), save and open, undo and recovery, the TA-07 decoders (the browser's decoding is used), the single export ZIP of TA-09 (a plate exports as two files), Copy diagnostics, workers and cancellation.
-
-## License & support
-
-Pyram3D is **free for non-commercial use** under the
-[PolyForm Noncommercial License 1.0.0](LICENSE): personal, hobby, educational, research and
-charitable use are all welcome. Using the code or documents in a commercial product or service is
-not allowed. If you would like to do that, please ask.
-
-**Models you make with Pyram3D are yours**, including to print, gift or sell.
-
-Third-party parts keep their own licenses: three.js (MIT), bundled into the application.
-
-Pyram3D costs nothing and never will. If it was useful to you, you can support my work on
-[Ko-fi](https://ko-fi.com/T0Q82BXFGL) ☕. Thank you!
+Pyram3D costs nothing and always will. If it gave you something you enjoyed, you can support my work on [Ko-fi](https://ko-fi.com/T0Q82BXFGL) ☕. Thank you, it genuinely helps.

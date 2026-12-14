@@ -1,7 +1,7 @@
 # Pyram3D Colour and Geometry Specification
-Version 1.5 • 8 December 2026 • Geometry and test engineering • Status: draft for review
+Version 1.6 • 14 December 2026 • Geometry and test engineering • Status: draft for review
 
-This document is normative. "Must" marks a requirement; GE-xx IDs are referenced by document 06. generate_reference.py is an executable reference for GE-02 to GE-18.
+This document is normative: it defines exactly how colours become geometry, so that any implementation produces the same files. "Must" marks a requirement; GE-xx IDs are referenced by document 06. generate_reference.py is an executable reference for GE-02 to GE-18; the application implements the same rules in `src/core/`.
 
 ## Colour and apex mapping
 
@@ -57,3 +57,11 @@ This document is normative. "Must" marks a requirement; GE-xx IDs are referenced
 **GE-21 Self-intersection proof.** The top surface is a height field over the plate: if every apex lies strictly inside its own footprint and every height is positive, the side faces of all pyramids tile the plate without overlap, so the surface cannot self-intersect. The application must verify on the float32 vertices that each apex lies inside its footprint by at least 1e-4 mm and that every face has an area of at least 1e-8 mm². Together with the topology checks of GE-15 this is the export gate. A full triangle-triangle intersection test runs in automated tests only (T-08).
 
 **GE-22 Determinism scope.** The core must not contract floating-point multiply-adds (for example, compile with -ffp-contract=off or equivalent) and must not reorder the summation in GE-04, including when it runs in parallel. Under these rules, the same build on the same platform produces byte-identical STL files. Builds for different platforms must produce the same triangle count and face order, with every coordinate within 0.001 mm.
+
+## Loose pieces
+
+**GE-23 Loose pieces.** In loose-pieces mode (PR-10) every footprint becomes a closed pyramid standing on Z=0, without plate, skirt or shared bottom. Footprints, apex XY and heights are those of GE-08 to GE-13 with plateThickness = 0, so a piece glued at its cell recreates the plate relief without the plate.
+- Layout. With gap g, cells are placed on a step of p + g (square) or p + 2g (triangle). Part B of a triangle cell moves by (g, g) relative to part A, so its hypotenuse lies g·√2 from part A and its legs lie g from the neighbouring cells. Positions are relative to the batch's lower-left cell, which sits at the origin.
+- Faces. Cells by row r ascending, then column c ascending, part A then part B. Each piece emits its side faces exactly as in GE-17, followed by its base: square (A, B, C), (A, C, D); triangle (A, C, B). Square pieces have 6 faces and triangle pieces 4, so a batch of n cells has 6n (square) or 8n (triangle) faces.
+- Batches. The largest number of cells per axis that fits a bed of size b is m = floor((b − e) / step) + 1, with e = p (square) or p + g (triangle). If e > b, no layout exists (E-GRID-006). Columns and rows are each split into k = ceil(n / m) near-equal ranges with boundaries round(i·n / k). Batches are ordered from the top row of the picture downward, then left to right.
+- Checks. Each piece must pass the GE-15 topology checks and the GE-21 apex margin; the gap guarantees that no two pieces touch. GE-18 applies unchanged to each batch STL.

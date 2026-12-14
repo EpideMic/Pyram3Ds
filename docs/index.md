@@ -1,23 +1,27 @@
 
 # Pyram3D
 
-Documentation pack (version 1.5) and browser application for turning a picture into a printable relief of colour-coded pyramids.
+Pyram3D turns a picture into a 3D-printable relief of small pyramids in a single colour. Each tip leans toward the hue beneath it and rises with its brightness, so the print keeps the picture without any paint.
 
-**[Open Pyram3D →](../)** — runs in your browser; nothing is uploaded and nothing loads from other sites. See [the application notes](../README.md#application) for what it covers.
+**[Open Pyram3D →](../)** It runs in your browser: nothing is uploaded, and nothing loads from other sites. The [overview](../README.md#where-things-stand) shows what the application covers today.
+
+New here? Start with the [user guide](07_User_Guide.md). The other documents are the specification behind the application, written so that anyone could rebuild it and get the same STL files.
 
 ## Documents
 
-1. [Product requirements](01_Product_Requirements.md) — PR-xx, NF-xx
-2. [Interaction specification](02_UX_and_Interaction.md) — UX-xx, control table
-3. [Colour and geometry specification](03_Colour_and_Geometry.md) — GE-xx, normative formulas
-4. [Technical architecture](04_Technical_Architecture.md) — TA-xx, pipeline, limits, error catalogue
-5. [Delivery backlog](05_Delivery_Backlog.md) — B-x, build order and acceptance
-6. [Validation plan](06_Test_and_Validation.md) — T-xx, tests and traceability
+Documentation pack version 1.6.
+
+1. [Product requirements](01_Product_Requirements.md): PR-xx, NF-xx
+2. [Interaction specification](02_UX_and_Interaction.md): UX-xx, control table
+3. [Colour and geometry specification](03_Colour_and_Geometry.md): GE-xx, normative formulas
+4. [Technical architecture](04_Technical_Architecture.md): TA-xx, pipeline, limits, error catalogue
+5. [Delivery backlog](05_Delivery_Backlog.md): B-x, build order, acceptance and status
+6. [Validation plan](06_Test_and_Validation.md): T-xx, tests and traceability
 7. [User guide](07_User_Guide.md)
-8. [Glossary and decision log](08_Glossary_and_Decisions.md) — D-xx
+8. [Glossary and decision log](08_Glossary_and_Decisions.md): D-xx
 9. [Engineering handbook](09_Engineering_Handbook.md)
 
-Pack overview and change log: [README](../README.md).
+Project overview and change log: [README](../README.md).
 
 ## Developer extras
 
