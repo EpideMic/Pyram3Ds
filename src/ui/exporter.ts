@@ -1,4 +1,4 @@
-/** STL export with settings sidecar (docs/04 TA-09 shape, prototype behaviour). */
+/** STL export with settings sidecar (docs/04 TA-09; the single export ZIP is not implemented yet). */
 import { PRESETS, bounds, buildPieces, partsPerCell, stl, validate, zip, type CellRange, type Mesh } from '../core';
 import type { Snapshot } from './types';
 
