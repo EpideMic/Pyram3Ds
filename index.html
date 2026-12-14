@@ -1,13 +1,180 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Pyram3D</title>
-  <meta http-equiv="refresh" content="0; url=prototype/">
-  <link rel="canonical" href="prototype/">
-  <script>location.replace("prototype/" + location.search + location.hash);</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<meta name="description" content="Turn a picture into a 3D-printable relief of colour-coded pyramids.">
+<title>Pyram3D</title>
+<script>
+  // apply the saved theme before first paint so the page never flashes the other one
+  // Theme picker is hidden for now: always follow the system setting. Remove this `return` to bring it back.
+  (function () { return;
+  try { const t = localStorage.getItem('pyram3d.theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) { /* follow the system */ }
+  })();
+</script>
 </head>
 <body>
-  <p><a href="prototype/">Open the Pyram3D prototype</a> · <a href="docs/">Documents</a></p>
+<main>
+  <section id="settings" class="panel" aria-label="Settings">
+    <header class="brand">
+      <img src="./favicon.svg" alt="" width="28" height="28">
+      <div><h1>Pyram3D</h1><p>Prototype · local only</p></div>
+    </header>
+    <details class="section" open>
+      <summary><h2>Image</h2></summary>
+      <label class="filelabel" for="file">Choose a PNG or JPEG image</label>
+      <input id="file" type="file" accept="image/png,image/jpeg">
+      <p class="cap" id="imgInfo" role="status">Demo image loaded</p>
+      <div id="imgErr" class="err" role="alert"></div>
+      <div class="row"><label for="bg">Transparent areas</label><input id="bg" type="color" value="#ffffff"><span class="unit"></span></div>
+    </details>
+
+    <details class="section">
+      <summary><h2>Shape</h2></summary>
+      <div class="seg" role="radiogroup" aria-label="Shape">
+        <button id="shapeTri" type="button" role="radio" aria-checked="true">Triangle</button>
+        <button id="shapeSq" type="button" role="radio" aria-checked="false">Square</button>
+      </div>
+      <div class="tipwrap">
+        <button id="legendBtn" type="button" class="infolink" aria-expanded="false" aria-controls="legendTip" aria-describedby="legend">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 7v4.5M8 4.6v.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          How colours move the tips
+        </button>
+        <div id="legendTip" class="tooltip" hidden><div id="legend"></div></div>
+      </div>
+    </details>
+
+    <details class="section">
+      <summary><h2>Detail</h2></summary>
+      <div class="row"><label for="columns">Columns</label><input id="columns" type="number" value="48"><span class="unit"></span></div>
+      <div class="row"><label for="rows">Rows</label><input id="rows" type="number" value="32"><span class="unit"></span></div>
+      <p class="cap" id="rowsNote" role="status"></p>
+    </details>
+
+    <details class="section">
+      <summary><h2>Output size</h2></summary>
+      <div class="row"><span id="unitLabel">Units</span>
+        <div class="seg seg-unit" role="radiogroup" aria-labelledby="unitLabel">
+          <button id="unitMm" type="button" role="radio" aria-checked="true">mm</button>
+          <button id="unitCm" type="button" role="radio" aria-checked="false">cm</button>
+        </div>
+      </div>
+      <div id="sizePair" class="sizepair">
+        <div class="row"><label for="outW">Width</label><div class="suffix"><input id="outW" type="number" min="0" step="0.01" value="144"><span class="unit sizeUnit">mm</span></div></div>
+        <div class="row"><label for="outH">Height</label><div class="suffix"><input id="outH" type="number" min="0" step="0.01" value="96"><span class="unit sizeUnit">mm</span></div></div>
+        <button id="sizeLock" type="button" class="lock" aria-pressed="true" aria-label="Link width and height to the picture's proportions (linked)" title="Width and height keep the picture's proportions. Select to set them separately.">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+            <rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor" stroke="none"/>
+            <path class="shackle" d="M5.2 7V5a2.8 2.8 0 0 1 5.6 0v2"/>
+          </svg>
+        </button>
+      </div>
+      <div class="row"><label for="pitch">Cell size</label><input id="pitch" type="number" value="3"><span class="unit">mm</span></div>
+      <p class="cap" id="anchorNote">The width stays the same when columns, rows or the crop change.</p>
+    </details>
+
+    <details class="section">
+      <summary><h2>Relief</h2></summary>
+      <div class="row"><label for="hMin">Lowest tip</label><input id="hMin" type="number" value="0.8"><span class="unit">mm</span></div>
+      <div class="row"><label for="hMax">Tallest tip</label><input id="hMax" type="number" value="4"><span class="unit">mm</span></div>
+      <svg id="profile" class="profile" viewBox="0 0 270 124" role="img" aria-label="Side view of the lowest and tallest tip to scale"></svg>
+      <label class="check"><input id="reliefScale" type="checkbox" checked> Scale heights with output size</label>
+      <p class="cap" id="reliefMm"></p>
+      <div class="row"><label for="alpha">Tip displacement</label><input id="alpha" type="number" value="95"><span class="unit">%</span></div>
+      <label class="check"><input id="invert" type="checkbox" checked> Invert brightness (dark is tall)</label>
+    </details>
+
+    <details class="section">
+      <summary><h2>Printer</h2></summary>
+      <div class="sublabel" id="printAsLabel">Print as</div>
+      <div class="seg" role="radiogroup" aria-labelledby="printAsLabel">
+        <button id="modePlate" type="button" role="radio" aria-checked="true">Plate</button>
+        <button id="modePieces" type="button" role="radio" aria-checked="false">Loose pieces</button>
+      </div>
+      <p class="cap" id="plateNote">One solid plate with all pyramids on it. At most 1 m per side.</p>
+      <p class="cap" id="piecesNote" hidden>Every pyramid is a loose piece without a plate, to glue onto a wall or board. Pieces keep their picture position and orientation; batches that fit the bed are exported top left first.</p>
+      <div class="row" id="plateOpts"><label for="plate">Plate thickness</label><input id="plate" type="number" value="1.2"><span class="unit">mm</span></div>
+      <div class="row" id="gapOpts" hidden><label for="pieceGap">Gap between pieces</label><input id="pieceGap" type="number" value="1"><span class="unit">mm</span></div>
+      <div class="row"><label for="bed">Printer bed</label><input id="bed" type="number" value="220"><span class="unit">mm</span></div>
+    </details>
+
+    <details class="section" open>
+      <summary><h2>Export</h2></summary>
+      <div id="exportSummary" role="status"></div>
+      <button id="export" type="button" class="primary">Export STL</button>
+      <div id="exportMsg" class="cap" role="status"></div>
+    </details>
+
+    <footer class="panel-footer">
+      <div class="theme" hidden><span id="themeLabel">Theme</span>
+        <div class="seg" role="radiogroup" aria-labelledby="themeLabel">
+          <button id="themeSystem" type="button" role="radio" aria-checked="true">System</button>
+          <button id="themeLight" type="button" role="radio" aria-checked="false" tabindex="-1">Light</button>
+          <button id="themeDark" type="button" role="radio" aria-checked="false" tabindex="-1">Dark</button>
+        </div>
+      </div>
+      <a href="https://ko-fi.com/T0Q82BXFGL" target="_blank" rel="noopener noreferrer">☕ Enjoying Pyram3D? Support it on Ko-fi</a>
+      <small>Free for non-commercial use · <a href="https://github.com/EpideMic/Pyram3Ds/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License</a></small>
+    </footer>
+  </section>
+
+  <section id="viewWrap" aria-label="3D preview">
+    <div id="view" tabindex="0" role="application" aria-label="3D preview. Arrow keys orbit, plus and minus zoom, T top view, Home reset."></div>
+    <div id="viewHint" aria-hidden="true">Arrows orbit · + − zoom · T top view · Home reset</div>
+    <div class="viewbar">
+      <button id="topView" type="button">Top view</button><button id="resetView" type="button">Reset</button>
+      <button id="lightBtn" type="button" aria-expanded="false" aria-controls="lightPanel">Light</button>
+    </div>
+    <div id="lightPanel" class="popover" role="group" aria-label="Light, preview only" hidden>
+      <div class="row"><label for="az">Azimuth</label><input id="az" type="number" value="315"><span class="unit">°</span></div>
+      <div class="row"><label for="el">Elevation</label><input id="el" type="number" value="45"><span class="unit">°</span></div>
+      <div class="row"><label for="li">Intensity</label><input id="li" type="number" value="80"><span class="unit">%</span></div>
+      <p class="cap">Preview only. Light is not exported.</p>
+    </div>
+    <div id="staleBadge" hidden>Preview not updated. Fix the marked settings to refresh it.</div>
+    <div id="busy" aria-live="polite"></div>
+  </section>
+
+  <section id="info" class="panel" aria-label="Information">
+    <details class="section" open>
+      <summary><h2>Model</h2></summary>
+      <dl class="stats">
+        <dt>Output size</dt><dd id="sSize">–</dd>
+        <dt>Cell size</dt><dd id="sCell">–</dd>
+        <dt>Tip heights</dt><dd id="sRelief">–</dd>
+        <dt>Max thickness</dt><dd id="sThick">–</dd>
+        <dt>Pyramids</dt><dd id="sCount">–</dd>
+        <dt id="sBatchLabel" hidden>Print batches</dt><dd id="sBatch" hidden>–</dd>
+      </dl>
+      <details class="tech">
+        <summary>Technical</summary>
+        <dl class="stats">
+          <dt>Triangles</dt><dd id="sTris">–</dd>
+          <dt>Build time</dt><dd id="sTime">–</dd>
+          <dt>Mapping</dt><dd>PYRAMID_MAPPING_V1</dd>
+        </dl>
+      </details>
+      <div id="warnings" aria-live="polite"></div>
+    </details>
+
+    <details class="section" open>
+      <summary><h2>Source and crop</h2></summary>
+      <canvas id="src" class="flat" aria-label="Source image with effective crop"></canvas>
+    </details>
+
+    <details class="section" open>
+      <summary><h2>Diagnostic view</h2></summary>
+      <canvas id="diag" class="flat" aria-label="Sampled colours per pyramid"></canvas>
+      <p class="cap">Diagnostic view — colours are not printed.</p>
+    </details>
+
+    <details class="section">
+      <summary><h2>Prototype limits</h2></summary>
+      <p class="note">Full-image crop only, no save, undo or recovery, and browser colour handling instead of the TA-07 pipeline. Builds run on the main thread.</p>
+    </details>
+  </section>
+</main>
+<script type="module" src="./src/main.ts"></script>
 </body>
 </html>

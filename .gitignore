@@ -36,3 +36,7 @@ coverage/
 # Local environment / secrets
 .env
 .env.*
+
+# Playwright
+test-results/
+playwright-report/

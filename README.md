@@ -59,6 +59,41 @@ Pyram3D is a web application (decisions D-04, D-07, D-08, D-10 and D-20). Defaul
 
 **1.1 (1 November 2026).** Lean edition.
 
+## Application
+
+The application is a browser app built with TypeScript, Vite and three.js (decision D-07). It is still at prototype scope (backlog B-1): it implements the document 03 core for trying the concept and printing swatches.
+
+```powershell
+npm install
+```
+```powershell
+npm run dev
+```
+
+| Script | Purpose |
+|--------|---------|
+| `npm run dev` | Dev server at http://localhost:5173 |
+| `npm test` | Core and fixture tests (Vitest): every row of the reference CSVs, and STL output byte for byte against docs/golden |
+| `npm run build` | Type check, build the app into `dist/` and add the rendered documents |
+| `npm run preview` | Serve `dist/` at http://localhost:4173 |
+| `npm run test:e2e` | Browser tests (Playwright) against a fresh build. Set `PW_CHANNEL=msedge` (or `chrome`) to use an installed browser, or run `npx playwright install chromium` once |
+| `python docs/generate_reference.py --check` | Fixtures still match the independent Python reference |
+
+```
+src/core/   deterministic core, no DOM: colour, geometry, grid, sample, mesh, stl, zip
+src/ui/     viewer.ts (three.js preview), draw.ts (2D views), exporter.ts (STL and sidecar)
+src/main.ts UI wiring
+tests/      unit (Vitest) and e2e (Playwright) suites, fixtures
+```
+
+Print as **Loose pieces** (not yet in the documents): every pyramid becomes a closed loose piece without a plate, for gluing onto a wall or board. Pieces keep their picture position and orientation, are separated by the gap, and are split into near-equal batches that fit the printer bed. Each batch is written as `<name>_pieces_r<row>c<column>.stl` (row from the top, column from the left) with its settings file; with more than one batch, all files come as one `<name>_pieces.zip`. The 1000 mm plate limit does not apply in this mode; the 100 000 pyramid limit does.
+
+**Output size** (document 02, UX-17 and UX-18): width, height and cell size are three linked fields for one value, the pitch. The one edited last stays fixed when columns, rows or the crop change, and the others are recomputed. A lock joins width and height; opened, the height sets the rows. Width and height are entered in mm or cm with up to two decimals (a per-browser preference); cell size, plate, gap and bed stay in mm. Cell size is 1–200 mm, so wall-sized pictures are possible with Loose pieces. Tip heights are in mm with a to-scale side view; with "Scale heights with output size" on, they keep their proportion to the cell size when the output is scaled.
+
+**Look and theme**: the same visual language as CoD3s, the sister project: navy panels, amber accent, amber uppercase section headings, brand block with logo, and view buttons at the top right. The light theme follows the operating system's setting; the theme picker in the settings footer is hidden for now.
+
+Not implemented yet: crop editor (the full image is the requested crop), save and open, undo and recovery, the TA-07 decoders (the browser's decoding is used), the single export ZIP of TA-09 (a plate exports as two files), Copy diagnostics, workers and cancellation.
+
 ## License & support
 
 Pyram3D is **free for non-commercial use** under the
@@ -68,7 +103,7 @@ not allowed. If you would like to do that, please ask.
 
 **Models you make with Pyram3D are yours**, including to print, gift or sell.
 
-Third-party parts keep their own licenses: three.js (MIT), loaded by the prototype.
+Third-party parts keep their own licenses: three.js (MIT), bundled into the application.
 
 Pyram3D costs nothing and never will. If it was useful to you, you can support my work on
 [Ko-fi](https://ko-fi.com/T0Q82BXFGL) ☕. Thank you!

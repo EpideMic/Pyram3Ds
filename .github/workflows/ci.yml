@@ -23,10 +23,18 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run typecheck
       - run: npm test
       # fixtures must still match the independent Python reference (doc 06)
       - run: python3 docs/generate_reference.py --check
-      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      # builds the site itself (npm run build) before testing it
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: test-results
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
