@@ -2,26 +2,15 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "pyram3d-prototype",
-      "runtimeExecutable": "python",
-      "runtimeArgs": [
-        "-m",
-        "http.server",
-        "8137",
-        "--bind",
-        "127.0.0.1",
-        "--directory",
-        "prototype"
-      ],
-      "port": 8137
+      "name": "pyram3d-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev", "--", "--port", "5173", "--strictPort"],
+      "port": 5173
     },
     {
       "name": "pyram3d-site",
       "runtimeExecutable": "npm",
-      "runtimeArgs": [
-        "run",
-        "preview"
-      ],
+      "runtimeArgs": ["run", "preview"],
       "port": 4173
     }
   ]

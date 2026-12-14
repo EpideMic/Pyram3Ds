@@ -3,7 +3,7 @@
 
 Documentation pack (version 1.4) and browser prototype for turning a picture into a printable relief of colour-coded pyramids.
 
-**[Open the prototype →](../prototype/)** — runs in the browser; Three.js loads from cdn.jsdelivr.net, so an internet connection is needed. See the [prototype notes](../prototype/README.md) for what it covers.
+**[Open Pyram3D →](../)** — runs in your browser; nothing is uploaded and nothing loads from other sites. See [the application notes](../README.md#application) for what it covers.
 
 ## Documents
 

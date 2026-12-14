@@ -1,21 +1,19 @@
-// Builds the static GitHub Pages site into dist/.
-//  - index.html (site root) redirects to the prototype
-//  - prototype/ is copied as-is (minus its test script)
-//  - every Markdown file (README, docs, prototype notes) is rendered to HTML
+// Adds the documentation to the GitHub Pages site in dist/. Runs after `vite build`, which puts the
+// app at the site root.
+//  - every Markdown file (README, docs) is rendered to HTML
 //  - schemas, fixtures, the reference script and golden STL files are copied for download
+//  - prototype/ redirects to the app, so old links keep working
 // All links are relative, so the site works at / locally and at /Pyram3Ds/ on Pages.
 
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Marked } from 'marked';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, 'dist');
-const SKIP = new Set(['prototype/test-core.js']);
 
-rmSync(out, { recursive: true, force: true });
-mkdirSync(out, { recursive: true });
+if (!existsSync(join(out, 'index.html'))) throw new Error('dist/index.html missing: run `vite build` first');
 
 const toPosix = (p) => p.split(sep).join('/');
 
@@ -76,7 +74,7 @@ function page({ title, body, depth }) {
 <body>
   <header class="site-nav">
     <a class="home" href="${up}docs/index.html">Pyram3D</a>
-    <a href="${up}prototype/">Prototype</a>
+    <a href="${up || './'}">App</a>
     <a href="${up}docs/index.html#documents">Documents</a>
     <a href="${up}README.html#change-log">Change log</a>
   </header>
@@ -90,11 +88,10 @@ ${body}
 
 let pages = 0;
 let files = 0;
-const sources = [join(root, 'README.md'), ...walk(join(root, 'docs')), ...walk(join(root, 'prototype'))];
+const sources = [join(root, 'README.md'), ...walk(join(root, 'docs'))];
 
 for (const src of sources) {
   const rel = toPosix(relative(root, src));
-  if (SKIP.has(rel)) continue;
   const dest = join(out, rel);
   mkdirSync(dirname(dest), { recursive: true });
 
@@ -110,8 +107,21 @@ for (const src of sources) {
   }
 }
 
-cpSync(join(root, 'index.html'), join(out, 'index.html'));
 cpSync(join(root, 'scripts', 'site.css'), join(out, 'style.css'));
-if (!existsSync(join(out, 'prototype', 'index.html'))) throw new Error('prototype/index.html missing from build');
+mkdirSync(join(out, 'prototype'), { recursive: true });
+writeFileSync(join(out, 'prototype', 'index.html'), `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Pyram3D</title>
+  <meta http-equiv="refresh" content="0; url=../">
+  <link rel="canonical" href="../">
+  <script>location.replace("../" + location.search + location.hash);</script>
+</head>
+<body>
+  <p><a href="../">Open Pyram3D</a></p>
+</body>
+</html>
+`);
 
 console.log(`Built dist/: ${pages} pages rendered, ${files} files copied.`);
